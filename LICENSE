@@ -1,0 +1,32 @@
+ReconForge est distribué sous double licence, au choix de l'utilisateur :
+
+  * licence MIT         — voir LICENSE-MIT
+  * licence Apache 2.0  — voir LICENSE-APACHE
+
+Vous pouvez retenir l'une ou l'autre. C'est la convention de l'écosystème
+Rust : la licence MIT est brève et permissive, la licence Apache 2.0 ajoute
+une concession de brevet explicite et une limitation de responsabilité plus
+étoffée.
+
+Sauf mention contraire de votre part, toute contribution soumise à ce projet
+est réputée placée sous cette même double licence, sans condition
+supplémentaire.
+
+--------------------------------------------------------------------------
+
+USAGE RESPONSABLE
+
+Ce qui suit n'est pas une condition de licence et n'en restreint aucun droit.
+C'est un rappel de ce que la loi impose déjà.
+
+ReconForge est un outil de reconnaissance réseau offensive. Il est destiné
+exclusivement aux réseaux dont vous êtes propriétaire, ou pour lesquels vous
+disposez d'une autorisation écrite d'audit.
+
+Scanner une infrastructure sans autorisation est illégal dans la plupart des
+juridictions. En France, l'accès ou le maintien frauduleux dans un système de
+traitement automatisé de données est réprimé par les articles 323-1 et
+suivants du code pénal.
+
+Les auteurs déclinent toute responsabilité quant à l'usage qui serait fait de
+cet outil.

@@ -1,0 +1,43 @@
+# Rust
+/target/
+
+# Node / compilation du frontend
+node_modules/
+frontend/.svelte-kit/
+frontend/build/
+
+# Donnees locales d'execution : jamais versionnees
+*.db
+*.db-wal
+*.db-shm
+/data/
+
+# Base de developpement servant a la verification des requetes SQLx.
+# Recreee par : sqlx database create && sqlx migrate run
+/dev.db
+
+# La configuration locale peut contenir un jeton d'authentification
+reconforge.toml
+
+# Editeurs / systeme
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# NOTE : les elements suivants ne sont volontairement PAS ignores et doivent
+# rester versionnes :
+#   Cargo.lock          compilations reproductibles
+#   .sqlx/              cache de requetes hors ligne, requis par le build Docker
+#   openapi.json        source des types TypeScript generes
+
+# Sorties de test du frontend
+frontend/test-results/
+frontend/playwright-report/
+frontend/.svelte-kit/
+
+# IDE
+.vscode/
+
+# IDE
+.vscode/
