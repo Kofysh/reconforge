@@ -1,0 +1,29 @@
+[package]
+name = "recon-storage"
+description = "Couche de persistance SQLite de ReconForge"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+recon-core.workspace = true
+recon-engine.workspace = true
+
+sqlx.workspace = true
+time.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "macros"] }
+tracing.workspace = true
+thiserror.workspace = true
+serde = { workspace = true, features = ["std", "derive"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+tempfile = "3"
+sqlx.workspace = true
+recon-engine.workspace = true
+tokio-util = { workspace = true, features = ["rt"] }
+
+[lints]
+workspace = true
