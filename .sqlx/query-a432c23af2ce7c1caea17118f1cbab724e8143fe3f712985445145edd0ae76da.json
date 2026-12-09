@@ -1,0 +1,98 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT subject, issuer, not_before, not_after, subject_alt_names,\n                      self_signed, expired\n                 FROM certificate_observations\n                WHERE port_observation_id = ?\n                LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "subject",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "certificate_observations",
+            "name": "subject"
+          }
+        }
+      },
+      {
+        "name": "issuer",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "certificate_observations",
+            "name": "issuer"
+          }
+        }
+      },
+      {
+        "name": "not_before",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "certificate_observations",
+            "name": "not_before"
+          }
+        }
+      },
+      {
+        "name": "not_after",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "certificate_observations",
+            "name": "not_after"
+          }
+        }
+      },
+      {
+        "name": "subject_alt_names",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "certificate_observations",
+            "name": "subject_alt_names"
+          }
+        }
+      },
+      {
+        "name": "self_signed",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "certificate_observations",
+            "name": "self_signed"
+          }
+        }
+      },
+      {
+        "name": "expired",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "certificate_observations",
+            "name": "expired"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a432c23af2ce7c1caea17118f1cbab724e8143fe3f712985445145edd0ae76da"
+}

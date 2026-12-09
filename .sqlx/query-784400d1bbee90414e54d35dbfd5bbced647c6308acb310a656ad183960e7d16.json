@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT a.ip_text, p.port, s.name, s.product, s.version\n             FROM service_observations s\n             JOIN port_observations p ON p.id = s.port_observation_id\n             JOIN assets a ON a.id = p.asset_id\n            WHERE p.scan_id = ? AND s.confidence = 'observed'",
+  "describe": {
+    "columns": [
+      {
+        "name": "ip_text",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "ip_text"
+          }
+        }
+      },
+      {
+        "name": "port",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "port_observations",
+            "name": "port"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "service_observations",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "product",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "service_observations",
+            "name": "product"
+          }
+        }
+      },
+      {
+        "name": "version",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "service_observations",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "784400d1bbee90414e54d35dbfd5bbced647c6308acb310a656ad183960e7d16"
+}

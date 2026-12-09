@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE scans\n             SET state = ?, finished_at = ?, error_kind = ?, error_message = ?\n           WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "42f6005b8e85300c638c093a083fcf744d086996b0c9c0d9bd7c4746f50b5e52"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE scans SET state = 'running', started_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "b81eb27f4469c6565812d69f738a9f4db0cc029c4e82f6c9593710529fd4b098"
+}

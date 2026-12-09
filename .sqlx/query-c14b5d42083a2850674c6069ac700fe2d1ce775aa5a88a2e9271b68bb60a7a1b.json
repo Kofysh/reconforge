@@ -1,0 +1,56 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT\n             (SELECT COUNT(*) FROM assets) AS \"total_assets!: i64\",\n             (SELECT COUNT(*) FROM (\n                SELECT DISTINCT asset_id, port FROM port_observations WHERE state = 'open'\n             )) AS \"open_ports!: i64\",\n             (SELECT COUNT(DISTINCT name)\n                FROM service_observations\n               WHERE confidence = 'observed') AS \"detected_services!: i64\",\n             (SELECT COUNT(*) FROM scans WHERE state = 'completed') AS \"completed_scans!: i64\",\n             (SELECT COUNT(*) FROM scans WHERE state IN ('pending','running')) AS \"active_scans!: i64\",\n             (SELECT COUNT(*) FROM scans WHERE state IN ('failed','cancelled')) AS \"failed_scans!: i64\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "total_assets!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "open_ports!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "detected_services!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "completed_scans!: i64",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "active_scans!: i64",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "failed_scans!: i64",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c14b5d42083a2850674c6069ac700fe2d1ce775aa5a88a2e9271b68bb60a7a1b"
+}

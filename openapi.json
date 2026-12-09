@@ -1,0 +1,1445 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API ReconForge",
+    "description": "Plateforme de reconnaissance réseau offensive",
+    "license": {
+      "name": ""
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/assets": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Liste l'inventaire, trié par adresse.",
+        "operationId": "list_assets",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page demandée, à partir de 1.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Éléments par page. Plafonné à 200.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Actifs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/export.csv": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Exporte l'inventaire au format CSV.",
+        "description": "Les champs sont échappés selon la RFC 4180 : un nom d'hôte contenant une\nvirgule ou un guillemet ne doit pas pouvoir décaler les colonnes, ni être\ninterprété par un tableur comme une formule.",
+        "operationId": "export_assets_csv",
+        "responses": {
+          "200": {
+            "description": "Inventaire au format CSV",
+            "content": {
+              "text/csv": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{id}/ports": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Liste les ports observés pour un actif.",
+        "operationId": "asset_ports",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifiant de l'actif",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Vérifie que le serveur et sa base répondent.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Serveur joignable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scans": {
+      "get": {
+        "tags": [
+          "scans"
+        ],
+        "summary": "Liste les scans, du plus récent au plus ancien.",
+        "operationId": "list_scans",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page demandée, à partir de 1.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Éléments par page. Plafonné à 200.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScanView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "scans"
+        ],
+        "summary": "Crée un scan et lance son exécution.",
+        "operationId": "create_scan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Scan créé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Paramètres invalides"
+          },
+          "403": {
+            "description": "Cible hors périmètre autorisé"
+          },
+          "413": {
+            "description": "Cible trop grande"
+          }
+        }
+      }
+    },
+    "/api/v1/scans/{id}": {
+      "get": {
+        "tags": [
+          "scans"
+        ],
+        "summary": "Consulte un scan.",
+        "operationId": "get_scan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifiant public du scan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scan introuvable"
+          }
+        }
+      }
+    },
+    "/api/v1/scans/{id}/cancel": {
+      "post": {
+        "tags": [
+          "scans"
+        ],
+        "summary": "Annule un scan en cours.",
+        "description": "Les observations déjà collectées sont conservées : une annulation ne\ndétruit pas ce qui a été découvert.",
+        "operationId": "cancel_scan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifiant public du scan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Annulation demandée"
+          },
+          "409": {
+            "description": "Le scan n'est pas en cours"
+          }
+        }
+      }
+    },
+    "/api/v1/scans/{id}/compare/{baseline}": {
+      "get": {
+        "tags": [
+          "scans"
+        ],
+        "summary": "Compare deux scans.",
+        "description": "Les deux scans peuvent avoir visé des cibles ou des ports différents : la\ncomparaison relève ce qui diffère entre leurs observations, sans supposer\nqu'ils couvraient le même périmètre.",
+        "operationId": "compare_scans",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Scan courant",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "baseline",
+            "in": "path",
+            "description": "Scan de référence",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Différences relevées",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Un des deux scans est introuvable"
+          }
+        }
+      }
+    },
+    "/api/v1/scans/{id}/events": {
+      "get": {
+        "tags": [
+          "scans"
+        ],
+        "summary": "Diffuse la progression d'un scan en Server-Sent Events.",
+        "operationId": "scan_events",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifiant public du scan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Flux d'événements",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
+          "409": {
+            "description": "Le scan n'est pas en cours"
+          }
+        }
+      }
+    },
+    "/api/v1/scopes": {
+      "get": {
+        "tags": [
+          "scopes"
+        ],
+        "summary": "Liste les périmètres autorisés.",
+        "description": "**Lecture seule.** Aucun point d'entrée ne crée, ne modifie ni ne supprime\nun périmètre : changer ce que ReconForge a le droit de sonder relève de\nl'administration de la machine, pas d'une action d'interface.",
+        "operationId": "list_scopes",
+        "responses": {
+          "200": {
+            "description": "Périmètres autorisés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScopeView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Expose les réglages du moteur, en lecture seule.",
+        "operationId": "settings",
+        "responses": {
+          "200": {
+            "description": "Réglages effectifs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stats/overview": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Renvoie les compteurs du tableau de bord.",
+        "operationId": "overview",
+        "responses": {
+          "200": {
+            "description": "Compteurs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AssetChangeView": {
+        "type": "object",
+        "description": "Un actif apparu ou non revu entre deux scans.",
+        "required": [
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Adresse concernée."
+          },
+          "hostname": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nom d'hôte, s'il est connu."
+          }
+        }
+      },
+      "AssetView": {
+        "type": "object",
+        "description": "Un actif, tel qu'exposé.",
+        "required": [
+          "id",
+          "address",
+          "first_seen_at",
+          "last_seen_at",
+          "open_ports"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Adresse."
+          },
+          "first_seen_at": {
+            "type": "string",
+            "description": "Première observation."
+          },
+          "hostname": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nom d'hôte, si résolu."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Identifiant interne."
+          },
+          "last_seen_at": {
+            "type": "string",
+            "description": "Dernière observation."
+          },
+          "mac": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Adresse MAC, si disponible."
+          },
+          "open_ports": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Ports actuellement ouverts."
+          },
+          "subnet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Périmètre de la dernière observation."
+          },
+          "vendor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Constructeur déduit du préfixe de l'adresse MAC.\n\nDéduit d'un registre partiel : une absence ne signifie pas que le\nconstructeur est inconnu, seulement qu'il n'est pas dans la table."
+          }
+        }
+      },
+      "CertificateView": {
+        "type": "object",
+        "description": "Un certificat TLS, tel qu'exposé.",
+        "required": [
+          "subject",
+          "issuer",
+          "not_before",
+          "not_after",
+          "subject_alt_names",
+          "self_signed",
+          "expired"
+        ],
+        "properties": {
+          "expired": {
+            "type": "boolean",
+            "description": "La validité était dépassée au moment de l'observation."
+          },
+          "issuer": {
+            "type": "string",
+            "description": "Autorité émettrice."
+          },
+          "not_after": {
+            "type": "string",
+            "description": "Fin de validité."
+          },
+          "not_before": {
+            "type": "string",
+            "description": "Début de validité."
+          },
+          "self_signed": {
+            "type": "boolean",
+            "description": "Le sujet et l'émetteur coïncident."
+          },
+          "subject": {
+            "type": "string",
+            "description": "Sujet du certificat."
+          },
+          "subject_alt_names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Noms alternatifs déclarés."
+          }
+        }
+      },
+      "ComparisonView": {
+        "type": "object",
+        "description": "Différences relevées entre deux scans.",
+        "required": [
+          "baseline",
+          "current",
+          "new_assets",
+          "unseen_assets",
+          "opened_ports",
+          "closed_ports",
+          "service_changes",
+          "total_changes"
+        ],
+        "properties": {
+          "baseline": {
+            "type": "string",
+            "description": "Identifiant du scan de référence."
+          },
+          "closed_ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortChangeView"
+            },
+            "description": "Ports ouverts auparavant et non revus ouverts."
+          },
+          "current": {
+            "type": "string",
+            "description": "Identifiant du scan courant."
+          },
+          "new_assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetChangeView"
+            },
+            "description": "Actifs vus maintenant et absents de la référence."
+          },
+          "opened_ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortChangeView"
+            },
+            "description": "Ports ouverts maintenant et pas auparavant."
+          },
+          "service_changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceChangeView"
+            },
+            "description": "Identifications de service ayant changé."
+          },
+          "total_changes": {
+            "type": "integer",
+            "description": "Nombre total de différences.",
+            "minimum": 0
+          },
+          "unseen_assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetChangeView"
+            },
+            "description": "Actifs présents dans la référence et **non revus**.\n\nNon revu ne veut pas dire supprimé : la machine peut être éteinte,\nfiltrée, hors du périmètre comparé, ou n'avoir répondu sur aucun des\nports sondés cette fois-ci."
+          }
+        }
+      },
+      "CreateScanRequest": {
+        "type": "object",
+        "description": "Demande de création d'un scan.",
+        "required": [
+          "target",
+          "ports"
+        ],
+        "properties": {
+          "concurrency": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Concurrence souhaitée. Le plafond du serveur reste prioritaire.",
+            "minimum": 0
+          },
+          "connect_timeout_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Délai par connexion, en millisecondes.",
+            "minimum": 0
+          },
+          "inspect_tls": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Inspecter les certificats TLS des ports qui s'y prêtent.\n\nContrairement au reste du scan, cette étape **émet** un `ClientHello` :\nune négociation TLS l'exige. Reprend le réglage du serveur lorsque le\nchamp est absent."
+          },
+          "ports": {
+            "type": "string",
+            "description": "Ports, par exemple `22,80,443,8000-8100`."
+          },
+          "read_banners": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Lire ce que les services annoncent spontanément.\n\nStrictement passif : aucune charge utile n'est émise. Reprend le\nréglage du serveur lorsque le champ est absent."
+          },
+          "resolve_hostnames": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Chercher le nom d'hôte des machines détectées.\n\nReprend le réglage du serveur lorsque le champ est absent."
+          },
+          "target": {
+            "type": "string",
+            "description": "Cible, en notation CIDR. Une adresse nue vaut `/32`."
+          }
+        }
+      },
+      "ErrorBody": {
+        "type": "object",
+        "description": "Corps d'une réponse d'erreur.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode",
+            "description": "Code stable, destiné au programme appelant."
+          },
+          "message": {
+            "type": "string",
+            "description": "Message destiné à l'opérateur. Ne contient aucun détail interne."
+          }
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "description": "Code d'erreur public.\n\nCet ensemble est fini et stable : le frontend peut s'y fier pour décider\nquoi afficher, sans analyser un message en langue naturelle.",
+        "enum": [
+          "validation_failed",
+          "scope_violation",
+          "range_too_large",
+          "unauthorized",
+          "not_found",
+          "conflict",
+          "too_many_scans",
+          "internal"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Enveloppe de la réponse d'erreur.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody",
+            "description": "Erreur rencontrée."
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "description": "État du serveur.",
+        "required": [
+          "status",
+          "version",
+          "database"
+        ],
+        "properties": {
+          "database": {
+            "type": "boolean",
+            "description": "`true` si la base a répondu."
+          },
+          "status": {
+            "type": "string",
+            "description": "`\"ok\"` si le serveur et la base répondent."
+          },
+          "version": {
+            "type": "string",
+            "description": "Version du binaire."
+          }
+        }
+      },
+      "OverviewResponse": {
+        "type": "object",
+        "description": "Compteurs du tableau de bord.",
+        "required": [
+          "total_assets",
+          "open_ports",
+          "detected_services",
+          "completed_scans",
+          "active_scans",
+          "failed_scans",
+          "top_ports"
+        ],
+        "properties": {
+          "active_scans": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Scans en attente ou en cours."
+          },
+          "completed_scans": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Scans terminés avec succès."
+          },
+          "detected_services": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Noms de services distincts identifiés."
+          },
+          "failed_scans": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Scans en échec ou annulés."
+          },
+          "open_ports": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Couples (actif, port) dont une observation « ouvert » existe."
+          },
+          "top_ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortFrequency"
+            },
+            "description": "Ports ouverts les plus répandus, du plus fréquent au moins fréquent."
+          },
+          "total_assets": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Actifs distincts jamais observés."
+          }
+        }
+      },
+      "PortChangeView": {
+        "type": "object",
+        "description": "Un port dont l'état a changé entre deux scans.",
+        "required": [
+          "address",
+          "port"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Machine concernée."
+          },
+          "port": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Port concerné."
+          }
+        }
+      },
+      "PortFrequency": {
+        "type": "object",
+        "description": "Nombre de machines exposant un port donné.\n\nUn objet nommé plutôt qu'un tuple : la spécification décrit alors chaque\nchamp, et le client n'a pas à se souvenir de l'ordre des éléments.",
+        "required": [
+          "port",
+          "hosts"
+        ],
+        "properties": {
+          "hosts": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Machines sur lesquelles ce port est ouvert."
+          },
+          "port": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Numéro de port."
+          }
+        }
+      },
+      "PortView": {
+        "type": "object",
+        "description": "Un port observé, tel qu'exposé.",
+        "required": [
+          "port",
+          "state",
+          "observed_at",
+          "services"
+        ],
+        "properties": {
+          "certificate": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CertificateView",
+                "description": "Certificat TLS présenté par ce port, le cas échéant."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latency_us": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Latence mesurée, en microsecondes."
+          },
+          "observed_at": {
+            "type": "string",
+            "description": "Date de l'observation."
+          },
+          "port": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Numéro de port."
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceView"
+            },
+            "description": "Services attribués à ce port, observations d'abord."
+          },
+          "state": {
+            "type": "string",
+            "description": "État observé."
+          }
+        }
+      },
+      "ScanUpdate": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Le scan démarre.",
+            "required": [
+              "addresses",
+              "ports",
+              "probes",
+              "type"
+            ],
+            "properties": {
+              "addresses": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Adresses à parcourir.",
+                "minimum": 0
+              },
+              "ports": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Ports par adresse.",
+                "minimum": 0
+              },
+              "probes": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Sondes prévues.",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "started"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Un port ouvert a été découvert.",
+            "required": [
+              "address",
+              "port",
+              "latency_us",
+              "type"
+            ],
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "Machine concernée."
+              },
+              "latency_us": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Latence mesurée, en microsecondes.",
+                "minimum": 0
+              },
+              "port": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Port ouvert.",
+                "minimum": 0
+              },
+              "service": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Service identifié, lorsqu'une bannière a été lue.\n\nAbsent lorsque rien n'a été observé : la déduction d'après le\nnuméro de port n'est pas diffusée en direct, pour ne pas donner à\nune convention l'apparence d'une découverte."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "port_open"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Une sonde n'a pas pu être effectuée pour une raison locale.",
+            "required": [
+              "address",
+              "port",
+              "type"
+            ],
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "Machine concernée."
+              },
+              "port": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Port concerné.",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "probe_failed"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Bilan d'une machine.",
+            "required": [
+              "address",
+              "reachability",
+              "open",
+              "closed",
+              "filtered",
+              "unreachable",
+              "type"
+            ],
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "Machine concernée."
+              },
+              "closed": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Ports fermés.",
+                "minimum": 0
+              },
+              "filtered": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Ports sans réponse.",
+                "minimum": 0
+              },
+              "open": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Ports ouverts.",
+                "minimum": 0
+              },
+              "reachability": {
+                "type": "string",
+                "description": "Conclusion tirée du bilan."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "host_observed"
+                ]
+              },
+              "unreachable": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Sondes injoignables.",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Un nom d'hôte a été résolu.",
+            "required": [
+              "address",
+              "hostname",
+              "type"
+            ],
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "Machine concernée."
+              },
+              "hostname": {
+                "type": "string",
+                "description": "Nom trouvé."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "hostname_resolved"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Une adresse MAC a été trouvée dans le cache de voisinage.",
+            "required": [
+              "address",
+              "mac",
+              "type"
+            ],
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "Machine concernée."
+              },
+              "mac": {
+                "type": "string",
+                "description": "Adresse matérielle."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "mac_resolved"
+                ]
+              },
+              "vendor": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Constructeur, lorsque le préfixe est connu."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Un certificat TLS a été observé.",
+            "required": [
+              "address",
+              "port",
+              "subject",
+              "self_signed",
+              "expired",
+              "type"
+            ],
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "Machine concernée."
+              },
+              "expired": {
+                "type": "boolean",
+                "description": "`true` si sa validité était dépassée."
+              },
+              "port": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Port concerné.",
+                "minimum": 0
+              },
+              "self_signed": {
+                "type": "boolean",
+                "description": "`true` si le certificat est auto-signé."
+              },
+              "subject": {
+                "type": "string",
+                "description": "Sujet du certificat."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "certificate_observed"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Avancement.",
+            "required": [
+              "done",
+              "total",
+              "type"
+            ],
+            "properties": {
+              "done": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Sondes terminées.",
+                "minimum": 0
+              },
+              "total": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Sondes prévues.",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "progress"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Le scan est terminé.",
+            "required": [
+              "state",
+              "type"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "description": "État final."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "finished"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Mise à jour diffusée aux clients SSE.\n\nDistincte de [`EngineEvent`] : c'est une représentation destinée au\nréseau, stable et sérialisable, que le frontend consomme directement."
+      },
+      "ScanView": {
+        "type": "object",
+        "description": "Un scan, tel qu'exposé.",
+        "required": [
+          "id",
+          "state",
+          "target",
+          "ports",
+          "created_at",
+          "probes_total",
+          "probes_done"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "description": "Date de création."
+          },
+          "error_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nature de l'échec, le cas échéant."
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Date de fin."
+          },
+          "id": {
+            "type": "string",
+            "description": "Identifiant public."
+          },
+          "ports": {
+            "type": "string",
+            "description": "Ports demandés."
+          },
+          "probes_done": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Sondes effectuées."
+          },
+          "probes_total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Sondes prévues."
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Date de démarrage."
+          },
+          "state": {
+            "type": "string",
+            "description": "État courant."
+          },
+          "target": {
+            "type": "string",
+            "description": "Cible."
+          }
+        }
+      },
+      "ScopeView": {
+        "type": "object",
+        "description": "Un périmètre autorisé, tel qu'exposé.",
+        "required": [
+          "cidr",
+          "enabled"
+        ],
+        "properties": {
+          "cidr": {
+            "type": "string",
+            "description": "Bloc couvert."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "`true` si le périmètre est actif."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Libellé."
+          }
+        }
+      },
+      "ServiceChangeView": {
+        "type": "object",
+        "description": "Un service dont l'identification a changé entre deux scans.",
+        "required": [
+          "address",
+          "port"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Machine concernée."
+          },
+          "after": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ce qui est identifié maintenant."
+          },
+          "before": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ce qui était identifié auparavant."
+          },
+          "port": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Port concerné."
+          }
+        }
+      },
+      "ServiceView": {
+        "type": "object",
+        "description": "Un service attribué à un port, tel qu'exposé.",
+        "required": [
+          "source",
+          "confidence",
+          "name"
+        ],
+        "properties": {
+          "confidence": {
+            "type": "string",
+            "description": "Poids de l'information : `assumed` ou `observed`."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nom du service."
+          },
+          "product": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Logiciel identifié, lorsqu'il a pu être lu."
+          },
+          "source": {
+            "type": "string",
+            "description": "D'où vient l'information : `port_guess`, `banner` ou `tls`."
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Version identifiée, lorsqu'elle a pu être lue."
+          }
+        }
+      },
+      "SettingsResponse": {
+        "type": "object",
+        "description": "Réglages effectifs du serveur.",
+        "required": [
+          "version",
+          "max_addresses_per_scan",
+          "max_probes_per_scan",
+          "default_concurrency",
+          "max_concurrency",
+          "connect_timeout_ms",
+          "connection_attempts_per_second",
+          "max_concurrent_scans",
+          "authentication_required"
+        ],
+        "properties": {
+          "authentication_required": {
+            "type": "boolean",
+            "description": "`true` si un jeton est exigé."
+          },
+          "connect_timeout_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Délai par connexion, en millisecondes.",
+            "minimum": 0
+          },
+          "connection_attempts_per_second": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Tentatives de connexion par seconde.",
+            "minimum": 0
+          },
+          "default_concurrency": {
+            "type": "integer",
+            "description": "Concurrence appliquée par défaut.",
+            "minimum": 0
+          },
+          "max_addresses_per_scan": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Adresses admises pour un scan.",
+            "minimum": 0
+          },
+          "max_concurrency": {
+            "type": "integer",
+            "description": "Plafond de concurrence.",
+            "minimum": 0
+          },
+          "max_concurrent_scans": {
+            "type": "integer",
+            "description": "Scans simultanés admis.",
+            "minimum": 0
+          },
+          "max_probes_per_scan": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Sondes admises pour un scan.",
+            "minimum": 0
+          },
+          "version": {
+            "type": "string",
+            "description": "Version du binaire."
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "system",
+      "description": "État et réglages du serveur"
+    },
+    {
+      "name": "scopes",
+      "description": "Périmètres autorisés, en lecture seule"
+    },
+    {
+      "name": "stats",
+      "description": "Compteurs du tableau de bord"
+    },
+    {
+      "name": "scans",
+      "description": "Création, suivi et annulation des scans"
+    },
+    {
+      "name": "assets",
+      "description": "Inventaire des actifs découverts"
+    }
+  ]
+}

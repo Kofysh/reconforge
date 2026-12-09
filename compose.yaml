@@ -1,0 +1,44 @@
+# Déploiement Docker de ReconForge.
+#
+# Docker est une méthode de distribution facultative : l'exécutable natif
+# fonctionne seul, sans conteneur.
+#
+# L'écoute est volontairement limitée à la boucle locale de l'hôte
+# (`127.0.0.1:8080:8080`). Publier le port sur toutes les interfaces exposerait
+# un outil capable de scanner les périmètres autorisés ; le serveur refuserait
+# d'ailleurs de démarrer sur une interface routable sans jeton.
+
+services:
+  reconforge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: reconforge:latest
+    container_name: reconforge
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    volumes:
+      # Contient reconforge.toml et la base SQLite.
+      - reconforge-data:/data
+
+    environment:
+      RUST_LOG: "info"
+      # Décommenter pour exposer le service au-delà de la boucle locale.
+      # Le jeton devient alors obligatoire.
+      # RECONFORGE__SERVER__TOKEN: "${RECONFORGE_TOKEN:?jeton requis}"
+
+    # Aucun mode privilégié, aucune capacité ajoutée : le moteur n'utilise que
+    # des sockets TCP ordinaires.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+
+volumes:
+  reconforge-data:

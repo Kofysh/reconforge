@@ -1,0 +1,151 @@
+# Intégration continue de ReconForge.
+#
+# Les vérifications reprennent exactement celles qu'un développeur lance en
+# local : aucune n'est propre à la CI, et aucune n'y est assouplie.
+
+stages:
+  - quality
+  - test
+  - build
+
+variables:
+  CARGO_TERM_COLOR: always
+  # Les requêtes SQL sont vérifiées contre le cache `.sqlx` versionné :
+  # la compilation n'a besoin d'aucune base de données.
+  SQLX_OFFLINE: "true"
+  # Chaque job repart d'un clone neuf. Le runner étant partagé et son
+  # répertoire de build réutilisé entre les jobs, un clone propre évite qu'un
+  # état résiduel d'un job précédent — verrou `git-template`, fichiers non
+  # nettoyés — ne fasse échouer le suivant avant même qu'il ne démarre.
+  GIT_STRATEGY: clone
+  GIT_CLEAN_FLAGS: -ffdx
+
+default:
+  interruptible: true
+
+# Toutes les images sont épinglées par version exacte et par empreinte
+# `sha256` : une étiquette peut être republiée, une empreinte non. Les mises à
+# jour sont donc toujours explicites et visibles dans l'historique.
+#
+# Les images Rust et Node reposent sur Debian 13 « trixie », comme l'image
+# d'exécution du Dockerfile. Les images Docker officielles n'existent qu'en
+# variante Alpine.
+
+# ---------------------------------------------------------------------------
+# Backend Rust
+# ---------------------------------------------------------------------------
+.rust:
+  # Même version que `rust-toolchain.toml` : sans cette correspondance exacte,
+  # rustup retéléchargerait la toolchain épinglée au début de chaque job.
+  image: rust:1.100.0-trixie@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254
+  cache:
+    key: cargo-$CI_COMMIT_REF_SLUG-$CI_JOB_NAME
+    paths:
+      - .cargo/
+      - target/
+  before_script:
+    - export CARGO_HOME="$CI_PROJECT_DIR/.cargo"
+
+format:rust:
+  extends: .rust
+  stage: quality
+  script:
+    - rustup component add rustfmt
+    - cargo fmt --all -- --check
+
+lint:rust:
+  extends: .rust
+  stage: quality
+  script:
+    - rustup component add clippy
+    # `-D warnings` : un avertissement fait échouer la CI. Il n'est jamais
+    # masqué pour faire passer la vérification.
+    - cargo clippy --workspace --all-targets -- -D warnings
+
+test:rust:
+  extends: .rust
+  stage: test
+  script:
+    - cargo test --workspace
+
+audit:rust:
+  extends: .rust
+  stage: test
+  script:
+    - cargo install cargo-audit --locked
+    - cargo audit
+  # Une vulnérabilité publiée dans une dépendance ne doit pas bloquer un
+  # correctif urgent, mais doit rester visible.
+  allow_failure: true
+
+# ---------------------------------------------------------------------------
+# Frontend
+# ---------------------------------------------------------------------------
+.node:
+  # Image complète plutôt que « slim » : `openapi:drift` a besoin de git.
+  image: node:26.13.1-trixie@sha256:f8e5d4bb28fa55c74f1345166a082a10b7c68f22304350c1ce0d18358ae94996
+  before_script:
+    - cd frontend
+    # Node 26 ne fournit plus corepack. pnpm est installé avec npm, dans la
+    # version exacte que déclare le champ `packageManager` de package.json.
+    - npm install --global "$(node -p 'require("./package.json").packageManager')"
+    - pnpm install --frozen-lockfile
+  cache:
+    key: pnpm-$CI_COMMIT_REF_SLUG-$CI_JOB_NAME
+    paths:
+      - frontend/node_modules/
+
+lint:frontend:
+  extends: .node
+  stage: quality
+  script:
+    - pnpm run lint
+
+check:frontend:
+  extends: .node
+  stage: quality
+  script:
+    - pnpm run check
+
+test:frontend:
+  extends: .node
+  stage: test
+  script:
+    - pnpm run test
+
+# Vérifie que les types TypeScript correspondent toujours à la spécification
+# OpenAPI du serveur. Une dérive entre les deux doit échouer ici, et non à
+# l'exécution dans le navigateur.
+openapi:drift:
+  extends: .node
+  stage: quality
+  script:
+    - pnpm run generate:api
+    - git diff --exit-code src/lib/api/schema.d.ts
+
+build:frontend:
+  extends: .node
+  stage: build
+  script:
+    - pnpm run build
+  artifacts:
+    paths:
+      - frontend/build/
+    expire_in: 1 week
+
+# ---------------------------------------------------------------------------
+# Image Docker
+# ---------------------------------------------------------------------------
+build:image:
+  stage: build
+  variables:
+    # dind en clair sur 2375 (runner privilégié, réseau interne au job).
+    DOCKER_TLS_CERTDIR: ""
+  image: docker:29.10.1-cli@sha256:6e26c5a09acc481245d6b50836f1f713c609e51ebc88735c08f5aa4b3c91e15a
+  services:
+    # GitLab en déduit le nom d'hôte `docker`, empreinte comprise.
+    - docker:29.10.1-dind@sha256:fbbc96e0af32cdc190aff92ba97a1281a115351a723afe21af78879cc55126b0
+  script:
+    - docker build -t reconforge:$CI_COMMIT_SHORT_SHA .
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

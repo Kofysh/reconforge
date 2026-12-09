@@ -1,0 +1,105 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT a.id, a.ip_text, a.hostname, a.mac, a.last_subnet,\n                  a.first_seen_at, a.last_seen_at,\n                  (SELECT COUNT(DISTINCT p.port)\n                     FROM port_observations p\n                    WHERE p.asset_id = a.id AND p.state = 'open') AS \"open_ports!: i64\"\n             FROM assets a\n            ORDER BY a.ip_key\n            LIMIT ? OFFSET ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "ip_text",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "ip_text"
+          }
+        }
+      },
+      {
+        "name": "hostname",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "hostname"
+          }
+        }
+      },
+      {
+        "name": "mac",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "mac"
+          }
+        }
+      },
+      {
+        "name": "last_subnet",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "last_subnet"
+          }
+        }
+      },
+      {
+        "name": "first_seen_at",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "first_seen_at"
+          }
+        }
+      },
+      {
+        "name": "last_seen_at",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "last_seen_at"
+          }
+        }
+      },
+      {
+        "name": "open_ports!: i64",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f1d6973c3048f00aee06d1a00fc0a10d204c97f5f13e85cc0815e5fc50ef08eb"
+}

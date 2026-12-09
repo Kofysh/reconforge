@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO assets (ip_version, ip_key, ip_text, last_subnet, first_seen_at, last_seen_at)\n           VALUES (?, ?, ?, ?, ?, ?)\n           ON CONFLICT(ip_key) DO UPDATE\n             SET last_seen_at = excluded.last_seen_at,\n                 last_subnet  = excluded.last_subnet\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "756026793d7d61f40aaf8a1fb52e8e3dd2a9742f67d7276910ed2b0067d1e414"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO certificate_observations\n             (port_observation_id, subject, issuer, not_before, not_after,\n              subject_alt_names, self_signed, expired, observed_at)\n           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "de1276ae5348b46be4934937ba20fe22956555fcdbd9a00e041e0b6a35abcf8c"
+}

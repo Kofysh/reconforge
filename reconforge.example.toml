@@ -1,0 +1,103 @@
+# Exemple de configuration ReconForge.
+#
+# Copiez ce fichier vers `reconforge.toml` et adaptez-le. Le fichier réel est
+# exclu de Git car il peut contenir un jeton d'authentification.
+#
+# Chaque valeur est également surchargeable par une variable d'environnement
+# préfixée RECONFORGE__ (le double tiret bas sépare les sections), pour les
+# déploiements en conteneur. Le chargement de la configuration est implémenté
+# à l'étape P1.2.
+
+[server]
+# Boucle locale par défaut. ReconForge est un outil de scan : quiconque atteint
+# l'API peut sonder l'ensemble des périmètres autorisés.
+listen = "127.0.0.1:8080"
+
+# Obligatoire dès que `listen` n'est pas une adresse de boucle locale. Le
+# serveur refuse de démarrer sur une interface routable sans jeton. À ne jamais
+# versionner.
+# token = "a-remplacer"
+
+[engine]
+# Nombre maximal d'adresses qu'un seul scan peut cibler (1024 = un /22).
+# On parle bien d'adresses et non d'hôtes : le compte inclut l'adresse réseau
+# et l'adresse de diffusion, qu'un scanner n'a pas à présumer silencieuses.
+max_addresses_per_scan = 1024
+
+# Nombre maximal de ports pour un seul scan.
+max_ports_per_scan = 65535
+
+# Nombre maximal de sondes (hôtes x ports) pour un seul scan.
+# Borne le travail réel, et pas seulement la taille de la cible.
+max_probes_per_scan = 50000
+
+# Tentatives de connexion simultanées. Valeur maintenue sous la limite
+# habituelle de `ulimit -n` (1024), car chaque connexion TCP en cours occupe un
+# descripteur de fichier.
+default_concurrency = 256
+
+# Plafond côté serveur. Aucune requête API ne peut dépasser cette concurrence.
+max_concurrency = 1024
+
+# Délai d'expiration par connexion, en millisecondes. Trop bas, des ports lents
+# sont signalés « filtrés » ; trop haut, une plage majoritairement vide prend
+# plusieurs minutes.
+connect_timeout_ms = 1000
+
+# Limitation de débit, exprimée en tentatives de connexion TCP par seconde.
+# Ce n'est pas un nombre de paquets par seconde : une tentative de connexion
+# produit un nombre de paquets variable selon son issue.
+connection_attempts_per_second = 1000
+
+# Nombre de scans pouvant s'exécuter simultanément.
+max_concurrent_scans = 2
+
+# Lire ce que les services annoncent spontanement apres connexion.
+# Strictement passif : aucune charge utile n'est emise. C'est ce qui distingue
+# un service reellement identifie d'un service suppose d'apres son port.
+read_banners = true
+banner_timeout_ms = 400
+
+# Chercher le nom d'hote des machines detectees, par resolution inverse.
+# Menee apres les sondes, en parallele, et sans incidence sur la duree du scan.
+resolve_hostnames = true
+dns_timeout_ms = 500
+
+# Chercher l'adresse MAC dans le cache de voisinage du noyau.
+# N'emet aucun paquet et n'exige aucun privilege : le noyau a deja rempli ce
+# cache en contactant les machines. N'aboutit que sur le meme segment de
+# niveau 2 ; au-dela d'un routeur, seule l'adresse du routeur y figure.
+read_mac_addresses = true
+
+# Inspecter les certificats TLS des ports qui s'y pretent.
+#
+# ATTENTION : c'est la SEULE etape du moteur qui emet quelque chose. Une
+# negociation TLS exige par nature que le client parle en premier. L'activer,
+# c'est accepter d'emettre un ClientHello vers les ports concernes.
+#
+# Desactive par defaut, pour que le comportement par defaut de ReconForge
+# reste strictement passif.
+inspect_tls = false
+
+# Périmètres autorisés.
+#
+# Ce fichier est la SEULE source de vérité. L'API les expose en lecture seule :
+# aucun endpoint ne crée, ne modifie ni ne supprime un périmètre, car changer ce
+# que ReconForge a le droit de sonder relève de l'administration système, et non
+# d'une action d'interface.
+#
+# Toute cible située en dehors des entrées ci-dessous est rejetée avec un 403.
+[[scopes]]
+cidr = "127.0.0.0/8"
+label = "Boucle locale (développement et tests)"
+
+# IPv4 et IPv6 sont acceptes. Un bloc doit etre sous forme canonique :
+# 192.168.1.42/24 est refuse, car des bits hote y sont positionnes.
+
+# [[scopes]]
+# cidr = "192.168.50.0/24"
+# label = "Laboratoire Proxmox"
+
+# [[scopes]]
+# cidr = "fd00:1234::/64"
+# label = "Laboratoire Proxmox (IPv6 unique local)"

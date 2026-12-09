@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO service_observations\n             (port_observation_id, source, confidence, name, product, version, raw_excerpt)\n           VALUES (?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "2c96b181ea986045146c75baef1dc1348dfbdea9875259cd2fa2f54a382b513f"
+}

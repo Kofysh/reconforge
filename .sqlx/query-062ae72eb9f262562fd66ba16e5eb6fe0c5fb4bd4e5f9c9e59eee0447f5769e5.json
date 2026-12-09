@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO asset_observations\n             (asset_id, scan_id, observed_at, reachability, subnet,\n              open_count, closed_count, filtered_count, unreachable_count)\n           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "062ae72eb9f262562fd66ba16e5eb6fe0c5fb4bd4e5f9c9e59eee0447f5769e5"
+}

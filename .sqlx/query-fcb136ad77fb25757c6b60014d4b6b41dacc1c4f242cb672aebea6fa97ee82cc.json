@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO scan_events (scan_id, seq, at, level, kind, message)\n           VALUES (?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "fcb136ad77fb25757c6b60014d4b6b41dacc1c4f242cb672aebea6fa97ee82cc"
+}

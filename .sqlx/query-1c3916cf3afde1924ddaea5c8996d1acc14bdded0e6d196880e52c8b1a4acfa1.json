@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT a.ip_text, p.port\n             FROM port_observations p\n             JOIN assets a ON a.id = p.asset_id\n            WHERE p.scan_id = ? AND p.state = 'open'",
+  "describe": {
+    "columns": [
+      {
+        "name": "ip_text",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "ip_text"
+          }
+        }
+      },
+      {
+        "name": "port",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "port_observations",
+            "name": "port"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1c3916cf3afde1924ddaea5c8996d1acc14bdded0e6d196880e52c8b1a4acfa1"
+}

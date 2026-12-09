@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!: i64\"\n             FROM port_observations\n            WHERE asset_id = ? AND port = ?\n            ORDER BY observed_at DESC, id DESC\n            LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "port_observations",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "26b47221f080dfb8ffaa96f603ddb53268dc8364dd52af6e10675a277552d964"
+}

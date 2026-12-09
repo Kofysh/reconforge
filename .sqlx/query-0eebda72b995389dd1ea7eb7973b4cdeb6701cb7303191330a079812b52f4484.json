@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, port, state, latency_us, observed_at\n             FROM port_observations\n            WHERE asset_id = ?\n            ORDER BY observed_at DESC, port",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "port_observations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "port",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "port_observations",
+            "name": "port"
+          }
+        }
+      },
+      {
+        "name": "state",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "port_observations",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "name": "latency_us",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "port_observations",
+            "name": "latency_us"
+          }
+        }
+      },
+      {
+        "name": "observed_at",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "port_observations",
+            "name": "observed_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "0eebda72b995389dd1ea7eb7973b4cdeb6701cb7303191330a079812b52f4484"
+}

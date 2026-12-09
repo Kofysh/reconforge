@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT DISTINCT a.ip_text, a.hostname\n             FROM asset_observations o\n             JOIN assets a ON a.id = o.asset_id\n            WHERE o.scan_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "ip_text",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "ip_text"
+          }
+        }
+      },
+      {
+        "name": "hostname",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "hostname"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "f4e52949023d4400883ac7f5a27aa437667f130d940ed39ee3b5a6130d583c38"
+}

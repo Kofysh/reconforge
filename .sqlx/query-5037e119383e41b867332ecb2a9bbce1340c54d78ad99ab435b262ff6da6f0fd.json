@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE scans\n             SET state = 'failed',\n                 finished_at = ?,\n                 error_kind = 'interrupted',\n                 error_message = 'scan interrompu par un arrêt du serveur'\n           WHERE state IN ('pending', 'running')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "5037e119383e41b867332ecb2a9bbce1340c54d78ad99ab435b262ff6da6f0fd"
+}

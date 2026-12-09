@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO scans\n             (public_id, state, scope_id, target_cidr, port_spec, concurrency,\n              connect_timeout_ms, rate_limit_cps, created_at, probes_total)\n           VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "scans",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "acd3c4f85c4fe4979a8a98a1b804c3ba6f93722fb2e8cdd38d51189357368d99"
+}

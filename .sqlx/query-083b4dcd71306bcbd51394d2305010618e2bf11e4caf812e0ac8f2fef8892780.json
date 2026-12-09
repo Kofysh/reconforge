@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE scans SET probes_done = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "083b4dcd71306bcbd51394d2305010618e2bf11e4caf812e0ac8f2fef8892780"
+}
