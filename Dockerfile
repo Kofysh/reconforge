@@ -72,6 +72,7 @@ RUN groupadd --system --gid 10001 reconforge && \
     useradd --system --uid 10001 --gid reconforge --no-create-home reconforge
 
 COPY --from=backend /usr/local/bin/recon-api /usr/local/bin/recon-api
+COPY docker/healthcheck.sh /usr/local/bin/reconforge-healthcheck
 
 # Les données persistantes vivent dans un volume, jamais dans la couche image.
 RUN mkdir -p /data && chown reconforge:reconforge /data
@@ -87,8 +88,8 @@ ENV RECONFORGE_CONFIG=/data/reconforge.toml \
 
 EXPOSE 8080
 
-# Sonde de vivacité : interroge le point d'entrée prévu pour cela.
+# Sonde de vivacité : le jeton est nécessaire pour toutes les routes API.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD curl --fail --silent http://127.0.0.1:8080/api/v1/health || exit 1
+    CMD sh /usr/local/bin/reconforge-healthcheck
 
 ENTRYPOINT ["/usr/local/bin/recon-api"]

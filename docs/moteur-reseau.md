@@ -236,8 +236,9 @@ Aucun processus `ping` n'est lancé.
 
 **Système d'exploitation.** ReconForge ne lit pas le TTL, la fenêtre ni les
 options TCP : cela exigerait des sockets bruts, et le reste serait une
-devinette. Le seul signal admis est un texte que la machine a envoyé —
-bannière ou certificat. « Ubuntu » l'emporte sur « Linux ». OpenSSH sans nom de
+devinette. Le seul signal admis dans le parcours actuel est le texte d'une
+bannière observée. Le certificat TLS est enregistré séparément et ne nourrit
+pas cet indice. « Ubuntu » l'emporte sur « Linux ». OpenSSH sans nom de
 distribution ne produit rien : il tourne partout. Un numéro de port ne nomme
 jamais un système.
 

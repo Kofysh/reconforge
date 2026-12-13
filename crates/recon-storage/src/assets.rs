@@ -1,5 +1,6 @@
 //! Dépôt de l'inventaire : actifs, observations et ports.
 
+use std::collections::HashMap;
 use std::net::IpAddr;
 use std::str::FromStr;
 
@@ -61,7 +62,10 @@ pub struct AssetRecord {
     pub first_seen_at: String,
     /// Dernière observation.
     pub last_seen_at: String,
-    /// Nombre de ports actuellement ouverts.
+    /// Ports ouverts dans le dernier bilan de scan de cet actif.
+    ///
+    /// Si aucun bilan n'existe (ancienne donnée ou scan interrompu), utilise
+    /// les dernières observations individuelles de ports disponibles.
     pub open_ports: i64,
     /// Famille de système, si une bannière l'a nommée.
     pub os_family: Option<String>,
@@ -224,40 +228,50 @@ pub async fn set_icmp(
     Ok(())
 }
 
-/// Enregistre un avis du catalogue, ou le remplace s'il était déjà connu.
+/// Enregistre un avis du catalogue pour ce scan précis.
+///
+/// Un scan ultérieur qui ne retrouve pas cet avis ne le présente plus comme
+/// actuel. L'observation précédente reste conservée dans l'historique.
 ///
 /// # Erreurs
 ///
 /// Échoue si l'écriture échoue.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "chaque champ décrit une observation CVE et reste lié à son scan"
+)]
 pub async fn record_cve(
     tx: &mut Transaction<'_, Sqlite>,
     asset_id: AssetId,
+    scan_id: ScanId,
     product: &str,
     version: &str,
     cve_id: &str,
     severity: &str,
     summary: &str,
 ) -> Result<(), StorageError> {
-    let raw = asset_id.get();
+    let asset = asset_id.get();
+    let scan = scan_id.get();
     let observed_at = now();
-    sqlx::query!(
-        r#"INSERT INTO cve_matches
-             (asset_id, product, version, cve_id, severity, summary, observed_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(asset_id, cve_id) DO UPDATE
+    sqlx::query(
+        r#"INSERT INTO cve_observations
+             (asset_id, scan_id, product, version, cve_id, severity, summary, observed_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(asset_id, scan_id, cve_id) DO UPDATE
              SET product = excluded.product,
                  version = excluded.version,
                  severity = excluded.severity,
                  summary = excluded.summary,
                  observed_at = excluded.observed_at"#,
-        raw,
-        product,
-        version,
-        cve_id,
-        severity,
-        summary,
-        observed_at
     )
+    .bind(asset)
+    .bind(scan)
+    .bind(product)
+    .bind(version)
+    .bind(cve_id)
+    .bind(severity)
+    .bind(summary)
+    .bind(observed_at)
     .execute(&mut **tx)
     .await?;
     Ok(())
@@ -477,10 +491,11 @@ pub async fn record_certificate(
     Ok(())
 }
 
-/// Identifiant de la dernière observation d'un port pour un actif.
+/// Identifiant de la dernière observation d'un port pour un actif et un scan.
 ///
 /// Sert à rattacher un certificat au port qui l'a présenté : l'inspection TLS
-/// a lieu après les sondes, l'observation de port existe donc déjà.
+/// a lieu après les sondes, l'observation de port existe donc déjà. Le scan
+/// doit être explicite : deux scans simultanés peuvent viser le même port.
 ///
 /// # Erreurs
 ///
@@ -488,22 +503,51 @@ pub async fn record_certificate(
 pub async fn latest_port_observation(
     tx: &mut Transaction<'_, Sqlite>,
     asset_id: AssetId,
+    scan_id: ScanId,
     port: u16,
 ) -> Result<Option<i64>, StorageError> {
     let asset = asset_id.get();
+    let scan = scan_id.get();
     let port = i64::from(port);
-    let id = sqlx::query_scalar!(
-        r#"SELECT id AS "id!: i64"
+    let id = sqlx::query_scalar::<_, i64>(
+        r#"SELECT id
              FROM port_observations
-            WHERE asset_id = ? AND port = ?
+            WHERE asset_id = ? AND scan_id = ? AND port = ?
             ORDER BY observed_at DESC, id DESC
             LIMIT 1"#,
-        asset,
-        port
     )
+    .bind(asset)
+    .bind(scan)
+    .bind(port)
     .fetch_optional(&mut **tx)
     .await?;
     Ok(id)
+}
+
+#[derive(sqlx::FromRow)]
+struct AssetListRow {
+    id: i64,
+    ip_text: String,
+    hostname: Option<String>,
+    mac: Option<String>,
+    last_subnet: Option<String>,
+    first_seen_at: String,
+    last_seen_at: String,
+    os_family: Option<String>,
+    os_detail: Option<String>,
+    os_confidence: Option<String>,
+    icmp_state: Option<String>,
+    open_ports: i64,
+}
+
+#[derive(sqlx::FromRow)]
+struct CveListRow {
+    asset_id: i64,
+    cve_id: String,
+    severity: String,
+    summary: String,
+    product: String,
+    version: String,
 }
 
 /// Liste l'inventaire, trié par adresse.
@@ -516,6 +560,10 @@ pub async fn latest_port_observation(
 /// (`frontend/src/lib/features/assets/sortAssets.ts`). Le test
 /// `both_address_families_coexist_and_sort_sensibly` le garantit.
 ///
+/// `open_ports` décrit le dernier bilan de cet actif, limité aux ports choisis
+/// pour ce scan. Un nouveau scan partiel peut donc remplacer un ancien bilan
+/// plus large ; les observations de ports précédentes restent dans l'historique.
+///
 /// # Erreurs
 ///
 /// Échoue si la lecture échoue.
@@ -524,66 +572,123 @@ pub async fn list(
     limit: i64,
     offset: i64,
 ) -> Result<Vec<AssetRecord>, StorageError> {
-    let rows = sqlx::query!(
-        r#"SELECT a.id, a.ip_text, a.hostname, a.mac, a.last_subnet,
-                  a.first_seen_at, a.last_seen_at, a.os_family, a.os_detail,
-                  a.os_confidence, a.icmp_state,
-                  (SELECT COUNT(DISTINCT p.port)
-                     FROM port_observations p
-                    WHERE p.asset_id = a.id AND p.state = 'open') AS "open_ports!: i64"
-             FROM assets a
-            ORDER BY a.ip_key
-            LIMIT ? OFFSET ?"#,
-        limit,
-        offset
-    )
-    .fetch_all(pool)
-    .await?;
+    list_impl(pool, limit, offset, false).await
+}
 
-    let advisories = sqlx::query!(
-        r#"SELECT m.asset_id AS "asset_id!: i64", m.cve_id, m.severity, m.summary,
-                  m.product, m.version
-             FROM cve_matches m
-             INNER JOIN (
-                 SELECT id FROM assets ORDER BY ip_key LIMIT ? OFFSET ?
-             ) page ON page.id = m.asset_id
-            ORDER BY m.cve_id"#,
-        limit,
-        offset
-    )
-    .fetch_all(pool)
-    .await?;
+/// Liste seulement les actifs qui ont encore un port ouvert, avant la
+/// pagination. L'export CSV utilise cette sélection pour ne pas perdre des
+/// machines visibles quand des entrées masquées précèdent la limite.
+///
+/// # Erreurs
+///
+/// Échoue si la lecture échoue.
+pub async fn list_visible(
+    pool: &SqlitePool,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<AssetRecord>, StorageError> {
+    list_impl(pool, limit, offset, true).await
+}
+
+async fn list_impl(
+    pool: &SqlitePool,
+    limit: i64,
+    offset: i64,
+    visible_only: bool,
+) -> Result<Vec<AssetRecord>, StorageError> {
+    let visibility_filter = if visible_only {
+        "WHERE open_ports > 0"
+    } else {
+        ""
+    };
+    let sql = format!(
+        r#"WITH inventory AS (
+             SELECT a.id, a.ip_key, a.ip_text, a.hostname, a.mac, a.last_subnet,
+                    a.first_seen_at, a.last_seen_at, a.os_family, a.os_detail,
+                    a.os_confidence, a.icmp_state,
+                    COALESCE(
+                      (SELECT o.open_count FROM asset_observations o
+                        WHERE o.asset_id = a.id
+                        ORDER BY o.observed_at DESC, o.id DESC LIMIT 1),
+                      (SELECT COUNT(*) FROM port_observations p
+                        WHERE p.asset_id = a.id AND p.state = 'open'
+                          AND p.id = (SELECT latest.id FROM port_observations latest
+                                       WHERE latest.asset_id = p.asset_id AND latest.port = p.port
+                                       ORDER BY latest.observed_at DESC, latest.id DESC LIMIT 1))
+                    ) AS open_ports
+               FROM assets a
+           )
+           SELECT id, ip_text, hostname, mac, last_subnet, first_seen_at,
+                  last_seen_at, os_family, os_detail, os_confidence, icmp_state,
+                  open_ports
+             FROM inventory
+             {visibility_filter}
+            ORDER BY ip_key
+            LIMIT ? OFFSET ?"#
+    );
+    // La seule interpolation est le fragment constant ci-dessus ; les
+    // limites restent des paramètres liés, jamais du texte SQL.
+    let rows = sqlx::query_as::<_, AssetListRow>(sqlx::AssertSqlSafe(sql))
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(pool)
+        .await?;
+
+    // Les avis historiques restent en base mais seuls ceux du dernier bilan
+    // de la machine sont présentés. La liste des identifiants vient de la page
+    // réellement retenue, y compris quand le filtre de visibilité est actif.
+    let mut advisories: HashMap<i64, Vec<CveRecord>> = HashMap::new();
+    for chunk in rows.chunks(500) {
+        let placeholders = vec!["?"; chunk.len()].join(", ");
+        let sql = format!(
+            r#"SELECT m.asset_id, m.cve_id, m.severity, m.summary,
+                      m.product, m.version
+                 FROM cve_observations m
+                WHERE m.asset_id IN ({placeholders})
+                  AND m.scan_id = (
+                      SELECT o.scan_id FROM asset_observations o
+                       WHERE o.asset_id = m.asset_id
+                       ORDER BY o.observed_at DESC, o.id DESC LIMIT 1
+                  )
+                ORDER BY m.cve_id"#
+        );
+        // Les marqueurs proviennent uniquement du nombre de lignes ; chaque
+        // identifiant est lié séparément et ne rentre jamais dans le SQL.
+        let mut query = sqlx::query_as::<_, CveListRow>(sqlx::AssertSqlSafe(sql));
+        for row in chunk {
+            query = query.bind(row.id);
+        }
+        for advisory in query.fetch_all(pool).await? {
+            advisories
+                .entry(advisory.asset_id)
+                .or_default()
+                .push(CveRecord {
+                    asset_id: advisory.asset_id,
+                    cve_id: advisory.cve_id,
+                    severity: advisory.severity,
+                    summary: advisory.summary,
+                    product: advisory.product,
+                    version: advisory.version,
+                });
+        }
+    }
 
     Ok(rows
         .into_iter()
-        .map(|row| {
-            let cves = advisories
-                .iter()
-                .filter(|advisory| advisory.asset_id == row.id)
-                .map(|advisory| CveRecord {
-                    asset_id: advisory.asset_id,
-                    cve_id: advisory.cve_id.clone(),
-                    severity: advisory.severity.clone(),
-                    summary: advisory.summary.clone(),
-                    product: advisory.product.clone(),
-                    version: advisory.version.clone(),
-                })
-                .collect();
-            AssetRecord {
-                id: AssetId(row.id),
-                ip_text: row.ip_text,
-                hostname: row.hostname,
-                mac: row.mac,
-                last_subnet: row.last_subnet,
-                first_seen_at: row.first_seen_at,
-                last_seen_at: row.last_seen_at,
-                open_ports: row.open_ports,
-                os_family: row.os_family,
-                os_detail: row.os_detail,
-                os_confidence: row.os_confidence,
-                icmp_state: row.icmp_state,
-                cves,
-            }
+        .map(|row| AssetRecord {
+            id: AssetId(row.id),
+            ip_text: row.ip_text,
+            hostname: row.hostname,
+            mac: row.mac,
+            last_subnet: row.last_subnet,
+            first_seen_at: row.first_seen_at,
+            last_seen_at: row.last_seen_at,
+            open_ports: row.open_ports,
+            os_family: row.os_family,
+            os_detail: row.os_detail,
+            os_confidence: row.os_confidence,
+            icmp_state: row.icmp_state,
+            cves: advisories.remove(&row.id).unwrap_or_default(),
         })
         .collect())
 }

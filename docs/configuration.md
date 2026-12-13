@@ -20,6 +20,9 @@ refuse toute cible.** La sécurité de l'outil ne doit pas dépendre d'un oubli.
 
 Le serveur **refuse de démarrer** sur une interface routable sans jeton. Un
 jeton vide ou fait d'espaces compte comme absent.
+Lorsqu'un jeton est défini, toutes les routes de l'API l'exigent aussi sur
+la boucle locale. Le bouton **Jeton API** de l'interface permet de le saisir
+pour les appels du navigateur. Le secret reste dans la session de l'onglet.
 
 ### `[storage]`
 

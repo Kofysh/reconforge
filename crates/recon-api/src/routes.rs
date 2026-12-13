@@ -141,7 +141,7 @@ pub async fn list_scopes(State(state): State<AppState>) -> Json<Vec<ScopeView>> 
 pub struct OverviewResponse {
     /// Actifs distincts jamais observés.
     total_assets: i64,
-    /// Couples (actif, port) dont une observation « ouvert » existe.
+    /// Somme des ports ouverts dans le dernier bilan de chaque actif.
     open_ports: i64,
     /// Noms de services distincts identifiés.
     detected_services: i64,
@@ -163,7 +163,7 @@ pub struct OverviewResponse {
 pub struct PortFrequency {
     /// Numéro de port.
     port: i64,
-    /// Machines sur lesquelles ce port est ouvert.
+    /// Machines dont le dernier bilan indique ce port ouvert.
     hosts: i64,
 }
 
@@ -277,6 +277,7 @@ impl From<scans::ScanRecord> for ScanView {
         (status = 400, description = "Paramètres invalides"),
         (status = 403, description = "Cible hors périmètre autorisé"),
         (status = 413, description = "Cible trop grande"),
+        (status = 429, description = "Tous les créneaux de scan sont occupés"),
     )
 )]
 pub async fn create_scan(
@@ -323,7 +324,7 @@ impl Pagination {
             .unwrap_or(DEFAULT_PER_PAGE)
             .clamp(1, MAX_PER_PAGE);
         let page = self.page.unwrap_or(1).max(1);
-        (per_page, (page - 1) * per_page)
+        (per_page, (page - 1).saturating_mul(per_page))
     }
 }
 
@@ -337,8 +338,8 @@ pub async fn list_scans(
     State(state): State<AppState>,
     Query(pagination): Query<Pagination>,
 ) -> Result<Json<Vec<ScanView>>, ApiError> {
-    let (limit, _) = pagination.bounds();
-    let records = scans::list_recent(state.db.pool(), limit).await?;
+    let (limit, offset) = pagination.bounds();
+    let records = scans::list_recent(state.db.pool(), limit, offset).await?;
     Ok(Json(records.into_iter().map(Into::into).collect()))
 }
 
@@ -568,7 +569,7 @@ pub async fn compare_scans(
     responses((status = 200, description = "Inventaire au format CSV", content_type = "text/csv"))
 )]
 pub async fn export_assets_csv(State(state): State<AppState>) -> Result<Response, ApiError> {
-    let records = assets::list(state.db.pool(), MAX_EXPORT_ROWS, 0).await?;
+    let records = assets::list_visible(state.db.pool(), MAX_EXPORT_ROWS, 0).await?;
     let mut body = String::from(
         "address,hostname,mac,scope,open_ports,first_seen,last_seen,os_family,os_detail,icmp_state,cve_ids\n",
     );
@@ -660,7 +661,7 @@ pub struct AssetView {
     first_seen_at: String,
     /// Dernière observation.
     last_seen_at: String,
-    /// Ports actuellement ouverts.
+    /// Ports ouverts dans le dernier bilan de cet actif.
     open_ports: i64,
     /// Famille de système, si une bannière l'a nommée.
     os_family: Option<String>,

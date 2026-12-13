@@ -508,6 +508,39 @@ async fn run_scan_to_completion(app: &Router, ports: &str) -> String {
 }
 
 #[tokio::test]
+async fn scans_endpoint_returns_distinct_pages() {
+    let app = app().await;
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let port = listener.local_addr().unwrap().port().to_string();
+    let first = run_scan_to_completion(&app, &port).await;
+    let second = run_scan_to_completion(&app, &port).await;
+
+    let (status, page_one) = send(&app, get("/api/v1/scans?page=1&per_page=1")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page_one.as_array().unwrap().len(), 1);
+    assert_eq!(page_one[0]["id"], second);
+
+    let (status, page_two) = send(&app, get("/api/v1/scans?page=2&per_page=1")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page_two.as_array().unwrap().len(), 1);
+    assert_eq!(page_two[0]["id"], first);
+
+    let (status, empty) = send(&app, get("/api/v1/scans?page=3&per_page=1")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(empty.as_array().unwrap().is_empty());
+
+    let (status, distant) = send(
+        &app,
+        get("/api/v1/scans?page=9223372036854775807&per_page=200"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(distant.as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
 async fn comparing_two_identical_scans_reports_no_change() {
     let app = app().await;
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))

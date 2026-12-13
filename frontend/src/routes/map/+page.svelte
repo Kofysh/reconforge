@@ -11,27 +11,52 @@
 	const assets = assetsQuery();
 
 	let search = $state('');
-	let onlyWithOpenPorts = $state(false);
-
 	const filtered = $derived(
 		(assets.data ?? []).filter((asset) => {
 			const needle = search.trim().toLowerCase();
 			const matchesSearch =
-				needle === '' || asset.address.includes(needle) || (asset.subnet ?? '').includes(needle);
-			return matchesSearch && (!onlyWithOpenPorts || asset.open_ports > 0);
+				needle === '' ||
+				asset.address.includes(needle) ||
+				(asset.hostname ?? '').toLowerCase().includes(needle) ||
+				(asset.os_detail ?? '').toLowerCase().includes(needle) ||
+				(asset.subnet ?? '').includes(needle);
+			return asset.open_ports > 0 && matchesSearch;
 		})
 	);
+	const scopeCount = $derived(new Set(filtered.map((asset) => asset.subnet ?? '')).size);
+	const identifiedCount = $derived(filtered.filter((asset) => asset.os_family).length);
 </script>
 
 <div class="flex flex-col gap-6">
 	<div>
 		<h1 class="text-lg font-semibold">Cartographie</h1>
 		<p class="text-content-secondary mt-1 text-sm">
-			Actifs regroupés selon le périmètre autorisé dans lequel ils ont été observés.
+			Appareils avec port ouvert lors de leur dernier scan, regroupés par périmètre autorisé. Le
+			logo indique un système identifié dans une bannière.
 		</p>
 	</div>
+	<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+		<div class="border-border-subtle bg-surface-raised rounded-md border p-3">
+			<p class="text-content-secondary text-xs">Appareils visibles</p>
+			<p class="mt-1 text-xl font-semibold text-emerald-300">
+				{assets.isError ? '—' : filtered.length}
+			</p>
+		</div>
+		<div class="border-border-subtle bg-surface-raised rounded-md border p-3">
+			<p class="text-content-secondary text-xs">Périmètres</p>
+			<p class="mt-1 text-xl font-semibold text-sky-300">
+				{assets.isError ? '—' : scopeCount}
+			</p>
+		</div>
+		<div class="border-border-subtle bg-surface-raised rounded-md border p-3">
+			<p class="text-content-secondary text-xs">Systèmes identifiés</p>
+			<p class="mt-1 text-xl font-semibold text-white">
+				{assets.isError ? '—' : identifiedCount}
+			</p>
+		</div>
+	</div>
 
-	<Card title="Topologie" description={`${filtered.length} actif(s)`}>
+	<Card title="Carte réseau" description={`${filtered.length} appareil(s) actif(s)`}>
 		{#snippet actions()}
 			<input
 				bind:value={search}
@@ -39,31 +64,29 @@
 				aria-label="Filtrer la carte"
 				class="border-border-strong bg-surface-base h-8 w-40 rounded-md border px-2 text-xs"
 			/>
-			<label class="text-content-secondary flex items-center gap-1.5 text-xs">
-				<input type="checkbox" bind:checked={onlyWithOpenPorts} class="accent-accent" />
-				Ports ouverts uniquement
-			</label>
 		{/snippet}
 
 		{#if assets.isPending}
 			<Skeleton class="h-[32rem] w-full" />
+		{:else if assets.isError}
+			<p class="text-danger text-sm" role="alert">
+				Impossible de charger la carte. Vérifiez la connexion au serveur et réessayez.
+			</p>
 		{:else if filtered.length === 0}
 			<EmptyState
 				icon={Network}
-				title={assets.data?.length === 0
-					? "Rien à cartographier pour l'instant"
-					: 'Aucun actif ne correspond au filtre'}
-				description={assets.data?.length === 0
-					? "Lancez d'abord un scan : les machines découvertes apparaîtront ici."
-					: 'Essayez un autre terme de recherche.'}
+				title={search.trim()
+					? 'Aucun appareil ne correspond au filtre'
+					: 'Aucun appareil avec port ouvert'}
+				description={search.trim()
+					? 'Essayez un autre terme de recherche.'
+					: 'Lancez un scan pour afficher les machines qui répondent sur au moins un port.'}
 			/>
 		{:else}
-			{#key filtered.length}
-				<NetworkGraph
-					assets={filtered}
-					onselect={(id) => goto(resolve('/assets/[id]', { id: String(id) }))}
-				/>
-			{/key}
+			<NetworkGraph
+				assets={filtered}
+				onselect={(id) => goto(resolve('/assets/[id]', { id: String(id) }))}
+			/>
 		{/if}
 
 		<div
@@ -73,14 +96,8 @@
 				<span class="bg-accent h-3 w-3 rounded-sm" aria-hidden="true"></span>
 				Périmètre autorisé
 			</span>
-			<span class="text-content-secondary flex items-center gap-2 text-xs">
-				<span class="bg-state-open h-3 w-3 rounded-full" aria-hidden="true"></span>
-				Machine avec des ports ouverts
-			</span>
-			<span class="text-content-secondary flex items-center gap-2 text-xs">
-				<span class="bg-state-closed h-3 w-3 rounded-full" aria-hidden="true"></span>
-				Machine sans port ouvert
-			</span>
+			<span class="text-content-secondary text-xs">Logo de l'OS sur l'appareil identifié</span>
+			<span class="text-content-secondary text-xs">Icône générique si l'OS est inconnu</span>
 		</div>
 
 		<p

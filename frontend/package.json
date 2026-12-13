@@ -31,6 +31,7 @@
 		"clsx": "2.1.1",
 		"cytoscape": "3.35.0",
 		"openapi-fetch": "0.17.0",
+		"simple-icons": "^16.40.0",
 		"tailwind-merge": "3.7.1",
 		"tailwind-variants": "4.0.2",
 		"zod": "4.6.7"

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { apiFetch } from '#lib/api/auth';
 	import { assetsQuery } from '#lib/api/queries';
 	import Card from '#lib/components/ui/Card.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
@@ -22,11 +23,12 @@
 		const needle = search.trim().toLowerCase();
 		const filtered = (assets.data ?? []).filter(
 			(asset) =>
-				needle === '' ||
-				asset.address.includes(needle) ||
-				(asset.hostname ?? '').toLowerCase().includes(needle) ||
-				(asset.os_detail ?? '').toLowerCase().includes(needle) ||
-				(asset.subnet ?? '').includes(needle)
+				asset.open_ports > 0 &&
+				(needle === '' ||
+					asset.address.includes(needle) ||
+					(asset.hostname ?? '').toLowerCase().includes(needle) ||
+					(asset.os_detail ?? '').toLowerCase().includes(needle) ||
+					(asset.subnet ?? '').includes(needle))
 		);
 		return sortAssets(filtered, sortKey, ascending);
 	});
@@ -58,7 +60,7 @@
 		exporting = true;
 		exportError = null;
 		try {
-			const response = await fetch('/api/v1/assets/export.csv');
+			const response = await apiFetch('/api/v1/assets/export.csv');
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
 			const blob = await response.blob();
 			const url = URL.createObjectURL(blob);
@@ -93,7 +95,7 @@
 	<div>
 		<h1 class="text-lg font-semibold">Actifs</h1>
 		<p class="text-content-secondary mt-1 text-sm">
-			Toutes les machines observées jusqu'ici, tous scans confondus.
+			Machines dont le dernier scan a trouvé au moins un port ouvert parmi les ports choisis.
 		</p>
 	</div>
 
@@ -136,12 +138,12 @@
 		{:else if rows.length === 0}
 			<EmptyState
 				icon={Server}
-				title={assets.data?.length === 0
-					? "Aucun actif découvert pour l'instant"
-					: 'Aucun actif ne correspond au filtre'}
-				description={assets.data?.length === 0
-					? "Lancez un scan depuis la page Scans pour alimenter l'inventaire et voir apparaître les machines ici."
-					: 'Essayez un autre terme de recherche.'}
+				title={search.trim()
+					? 'Aucun appareil ne correspond au filtre'
+					: 'Aucun appareil avec port ouvert'}
+				description={search.trim()
+					? 'Essayez un autre terme de recherche.'
+					: "Les machines sans port ouvert restent dans l'historique des scans, mais ne figurent pas dans cet inventaire."}
 			/>
 		{:else}
 			<div class="overflow-x-auto">

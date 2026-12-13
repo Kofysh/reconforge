@@ -4,8 +4,9 @@
 //!
 //! Le §6 du cahier des charges proscrit Redis ou tout autre courtier tant
 //! qu'une solution interne suffit. Ici, un sémaphore borne le nombre de scans
-//! simultanés et une table associe chaque scan en cours à son jeton
-//! d'annulation. C'est tout ce dont le besoin réel a nécessité.
+//! simultanés. Un créneau est réservé avant la création du scan : une demande
+//! supplémentaire reçoit immédiatement HTTP 429. Une table associe chaque
+//! scan admis à son jeton d'annulation.
 //!
 //! # Dérivation du flux
 //!
@@ -24,12 +25,12 @@ use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use recon_core::ScopePolicy;
+use recon_core::{ScanState, ScopePolicy};
 use recon_engine::{EngineEvent, ScanPlan, ScanRequest, run_scan};
 use recon_storage::scans::{self, NewScan, ScanId};
 use recon_storage::{Database, persist_scan};
 use serde::Serialize;
-use tokio::sync::{Mutex, Semaphore, broadcast, mpsc};
+use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, broadcast, mpsc};
 use tokio_util::sync::CancellationToken;
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -326,8 +327,8 @@ impl ScanManager {
     ///
     /// # Erreurs
     ///
-    /// Échoue si la cible est refusée, si les paramètres sont invalides, ou
-    /// si la persistance échoue.
+    /// Échoue si la cible est refusée, si les paramètres sont invalides, si
+    /// tous les créneaux sont occupés, ou si la persistance échoue.
     pub async fn start(&self, request: StartScan) -> Result<String, ApiError> {
         let target = request
             .target
@@ -370,6 +371,16 @@ impl ScanManager {
             },
         )?;
 
+        // Réserver avant l'écriture : une demande supplémentaire reçoit un
+        // 429, sans créer une tâche `pending` qui attendrait sans borne.
+        // Le permis est libéré automatiquement si l'insertion échoue.
+        let permit = Arc::clone(&self.slots).try_acquire_owned().map_err(|_| {
+            ApiError::new(
+                ErrorCode::TooManyScans,
+                "le nombre maximal de scans simultanés est atteint",
+            )
+        })?;
+
         let public_id = Uuid::new_v4().to_string();
         let scan_id = scans::create(
             self.db.pool(),
@@ -396,7 +407,7 @@ impl ScanManager {
             },
         );
 
-        self.spawn(public_id.clone(), scan_id, plan, cancel, updates);
+        self.spawn(public_id.clone(), scan_id, plan, cancel, updates, permit);
         Ok(public_id)
     }
 
@@ -408,19 +419,16 @@ impl ScanManager {
         plan: ScanPlan,
         cancel: CancellationToken,
         updates: broadcast::Sender<ScanUpdate>,
+        permit: OwnedSemaphorePermit,
     ) {
         let db = self.db.clone();
-        let slots = Arc::clone(&self.slots);
         let running = Arc::clone(&self.running);
         let subnet = plan.authorized_by().to_string();
 
         tokio::spawn(async move {
-            // Le permis est tenu pendant toute la durée du scan : c'est lui
-            // qui borne le nombre de scans simultanés.
-            let _permit = match slots.acquire_owned().await {
-                Ok(permit) => permit,
-                Err(_) => return,
-            };
+            // Le permis acquis à la création reste tenu jusqu'à la fin des
+            // écritures. Une annulation ne peut plus attendre un créneau.
+            let _permit = permit;
 
             let (engine_tx, mut engine_rx) = mpsc::channel::<EngineEvent>(512);
             let (store_tx, store_rx) = mpsc::channel::<EngineEvent>(512);
@@ -434,37 +442,56 @@ impl ScanManager {
             // à jour, au lieu d'un « en cours » qui ne serait plus jamais relu.
             let broadcaster = updates.clone();
             let tee = tokio::spawn(async move {
-                let mut finished = None;
                 while let Some(event) = engine_rx.recv().await {
-                    let update = ScanUpdate::from_event(&event);
-                    if matches!(update, ScanUpdate::Finished { .. }) {
-                        finished = Some(update);
-                    } else {
-                        let _ = broadcaster.send(update);
+                    if !matches!(event, EngineEvent::Finished { .. }) {
+                        let _ = broadcaster.send(ScanUpdate::from_event(&event));
                     }
                     if store_tx.send(event).await.is_err() {
                         break;
                     }
                 }
-                finished
             });
 
             let engine = tokio::spawn(run_scan(plan, engine_tx, cancel));
             let persisted = persist_scan(&db, scan_id, &subnet, store_rx).await;
-            let _ = engine.await;
-            let finished = tee.await.ok().flatten();
+            if let Err(error) = engine.await {
+                tracing::error!(%public_id, %error, "tâche du moteur interrompue");
+            }
+            if let Err(error) = tee.await {
+                tracing::error!(%public_id, %error, "dérivation des événements interrompue");
+            }
 
-            if let Err(error) = persisted {
-                tracing::error!(%public_id, %error, "échec de la persistance du scan");
-            }
-            if let Some(update) = finished {
-                let _ = updates.send(update);
-            }
+            // L'annonce de fin dérive du résultat *persisté*, jamais de la
+            // seule intention du moteur. Une écriture échouée peut survenir
+            // après son événement `Finished` (journal final, par exemple).
+            let state = match persisted {
+                Ok(recon_engine::ScanOutcome::Completed) => "completed",
+                Ok(recon_engine::ScanOutcome::Cancelled) => "cancelled",
+                Ok(recon_engine::ScanOutcome::ConsumerGone) => "failed",
+                Err(error) => {
+                    tracing::error!(%public_id, %error, "échec de la persistance du scan");
+                    if let Err(mark_error) = scans::mark_finished(
+                        db.pool(),
+                        scan_id,
+                        ScanState::Failed,
+                        Some("storage_error"),
+                        Some("échec de l'enregistrement des observations"),
+                    )
+                    .await
+                    {
+                        tracing::error!(%public_id, %mark_error, "état d'échec non persisté");
+                    }
+                    "failed"
+                }
+            };
+            let _ = updates.send(ScanUpdate::Finished {
+                state: state.to_owned(),
+            });
             running.lock().await.remove(&public_id);
         });
     }
 
-    /// Annule un scan en cours.
+    /// Annule un scan admis, même avant le démarrage effectif du moteur.
     ///
     /// # Erreurs
     ///
@@ -511,5 +538,58 @@ impl ScanManager {
         let block = recon_core::IpCidr::single(target);
         self.policy.authorize(block)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use axum::http::StatusCode;
+    use axum::response::IntoResponse;
+    use recon_core::AuthorizedScope;
+    use recon_storage::{Database, scans};
+
+    use super::{ScanManager, StartScan};
+    use crate::config::Config;
+    use crate::error::ErrorCode;
+
+    #[tokio::test]
+    async fn a_full_scan_limit_rejects_without_creating_a_pending_scan() {
+        let db = Database::open_in_memory().await.unwrap();
+        let mut config = Config {
+            scopes: vec![AuthorizedScope::new("127.0.0.0/8".parse().unwrap(), None)],
+            ..Config::default()
+        };
+        config.engine.max_concurrent_scans = 1;
+        let manager = ScanManager::new(db.clone(), config.scope_policy(), config.engine);
+        let occupied = manager.slots.clone().acquire_owned().await.unwrap();
+
+        let error = manager
+            .start(StartScan {
+                target: "127.0.0.1/32".to_owned(),
+                ports: "1".to_owned(),
+                concurrency: None,
+                connect_timeout_ms: Some(200),
+                read_banners: Some(false),
+                resolve_hostnames: Some(false),
+                inspect_tls: Some(false),
+            })
+            .await
+            .unwrap_err();
+
+        assert_eq!(error.code(), ErrorCode::TooManyScans);
+        assert_eq!(
+            error.into_response().status(),
+            StatusCode::TOO_MANY_REQUESTS
+        );
+        assert!(
+            scans::list_recent(db.pool(), 10, 0)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(manager.running_count().await, 0);
+        drop(occupied);
     }
 }

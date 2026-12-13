@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
-	import { api, ApiError } from '#lib/api/client';
+	import { api, ApiError, type ApiErrorBody } from '#lib/api/client';
 	import { comparisonQuery, keys, scanQuery, scansQuery } from '#lib/api/queries';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
@@ -72,8 +72,13 @@
 			const result = await api.POST('/api/v1/scans/{id}/cancel', {
 				params: { path: { id: scanId } }
 			});
-			if (result.error) {
-				throw new ApiError('conflict', "Ce scan n'est pas en cours.", result.response.status);
+			if (!result.response.ok) {
+				const body = result.error as ApiErrorBody | undefined;
+				throw new ApiError(
+					body?.error.code ?? 'network_error',
+					body?.error.message ?? "L'annulation a échoué.",
+					result.response.status
+				);
 			}
 		},
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.scan(scanId) })
@@ -84,7 +89,13 @@
 	{#if scan.isPending}
 		<Skeleton class="h-24 w-full" />
 	{:else if scan.isError}
-		<Card><p class="text-danger text-sm">Scan introuvable.</p></Card>
+		<Card>
+			<p class="text-danger text-sm" role="alert">
+				{scan.error instanceof ApiError && scan.error.status === 404
+					? 'Scan introuvable.'
+					: 'Impossible de charger ce scan. Vérifiez la connexion au serveur et réessayez.'}
+			</p>
+		</Card>
 	{:else if scan.data}
 		{@const data = scan.data}
 		<div class="flex items-start justify-between gap-4">
@@ -107,6 +118,11 @@
 				{/if}
 			</div>
 		</div>
+		{#if cancel.isError}
+			<p class="text-danger text-sm" role="alert">
+				{cancel.error instanceof Error ? cancel.error.message : "L'annulation a échoué."}
+			</p>
+		{/if}
 
 		<Card title="Progression">
 			<div class="flex flex-col gap-3">
@@ -181,7 +197,14 @@
 			title="Comparer avec un autre scan"
 			description="Seuls les scans terminés peuvent être comparés"
 		>
-			{#if candidates.length === 0}
+			{#if allScans.isPending}
+				<Skeleton class="h-20 w-full" />
+			{:else if allScans.isError}
+				<p class="text-danger text-sm" role="alert">
+					Impossible de charger les scans de référence. Vérifiez la connexion au serveur et
+					réessayez.
+				</p>
+			{:else if candidates.length === 0}
 				<EmptyState
 					icon={DoorOpen}
 					title="Aucun autre scan terminé"
@@ -205,6 +228,10 @@
 
 				{#if comparison.isPending && baseline}
 					<Skeleton class="mt-3 h-20 w-full" />
+				{:else if comparison.isError && baseline}
+					<p class="text-danger mt-3 text-sm" role="alert">
+						Impossible de comparer ces scans. Vérifiez leur état et réessayez.
+					</p>
 				{:else if comparison.data}
 					{@const diff = comparison.data}
 					{#if diff.total_changes === 0}

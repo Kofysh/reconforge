@@ -124,6 +124,22 @@ pub struct ScanRecord {
     pub error_message: Option<String>,
 }
 
+#[derive(sqlx::FromRow)]
+struct ScanListRow {
+    id: i64,
+    public_id: String,
+    state: String,
+    target_cidr: String,
+    port_spec: String,
+    created_at: String,
+    started_at: Option<String>,
+    finished_at: Option<String>,
+    probes_total: i64,
+    probes_done: i64,
+    error_kind: Option<String>,
+    error_message: Option<String>,
+}
+
 /// Enregistre un nouveau scan, en attente d'exécution.
 ///
 /// # Erreurs
@@ -287,14 +303,19 @@ pub async fn find_by_public_id(
 /// # Erreurs
 ///
 /// Échoue si la lecture échoue, ou si une valeur stockée est inconnue.
-pub async fn list_recent(pool: &SqlitePool, limit: i64) -> Result<Vec<ScanRecord>, StorageError> {
-    let rows = sqlx::query!(
+pub async fn list_recent(
+    pool: &SqlitePool,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<ScanRecord>, StorageError> {
+    let rows = sqlx::query_as::<_, ScanListRow>(
         r#"SELECT id, public_id, state, target_cidr, port_spec, created_at,
                   started_at, finished_at, probes_total, probes_done,
                   error_kind, error_message
-             FROM scans ORDER BY created_at DESC, id DESC LIMIT ?"#,
-        limit
+             FROM scans ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"#,
     )
+    .bind(limit)
+    .bind(offset)
     .fetch_all(pool)
     .await?;
 

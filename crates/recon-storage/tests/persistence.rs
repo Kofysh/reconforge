@@ -12,9 +12,10 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::time::Duration;
 
 use recon_core::{AuthorizedScope, PortState, Reachability, ScanState, ScopePolicy};
-use recon_engine::{EngineLimits, ScanPlan, ScanRequest, run_scan};
+use recon_engine::{EngineLimits, ScanOutcome, ScanPlan, ScanRequest, run_scan};
 use recon_storage::assets::{self, ObservationCounts};
 use recon_storage::scans::{self, NewScan};
+use recon_storage::stats;
 use recon_storage::{Database, persist_scan};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
@@ -164,6 +165,23 @@ async fn an_unknown_scan_is_reported_as_missing() {
     );
 }
 
+#[tokio::test]
+async fn recent_scans_use_the_requested_page() {
+    let db = Database::open_in_memory().await.unwrap();
+    let pool = db.pool();
+    for public_id in ["scan-a", "scan-b", "scan-c"] {
+        scans::create(pool, &new_scan(public_id)).await.unwrap();
+    }
+
+    let first = scans::list_recent(pool, 1, 0).await.unwrap();
+    let second = scans::list_recent(pool, 1, 1).await.unwrap();
+    let third = scans::list_recent(pool, 1, 2).await.unwrap();
+    assert_eq!(first[0].public_id, "scan-c");
+    assert_eq!(second[0].public_id, "scan-b");
+    assert_eq!(third[0].public_id, "scan-a");
+    assert!(scans::list_recent(pool, 1, 3).await.unwrap().is_empty());
+}
+
 /// Un scan resté « en cours » après un arrêt du serveur n'est porté par
 /// aucune tâche : le laisser ainsi afficherait une activité inexistante.
 #[tokio::test]
@@ -246,6 +264,175 @@ async fn a_second_scan_adds_to_history_instead_of_overwriting_it() {
     );
 }
 
+/// Les avis catalogués sont liés au bilan qui les a réellement produits.
+/// Une autre version ou un autre jeu de ports ne doit pas conserver un avis
+/// obsolète comme s'il venait du dernier scan.
+#[tokio::test]
+async fn cve_matches_follow_the_latest_host_scan_without_losing_history() {
+    let db = Database::open_in_memory().await.unwrap();
+    let pool = db.pool();
+    let address = IpAddr::V4(Ipv4Addr::new(10, 0, 0, 30));
+    let mut asset_id = None;
+
+    for (number, version) in [Some("1.0"), None, Some("2.0")].into_iter().enumerate() {
+        let scan_id = scans::create(pool, &new_scan(&format!("cve-{number}")))
+            .await
+            .unwrap();
+        let mut tx = pool.begin().await.unwrap();
+        let id = assets::upsert(&mut tx, address, "10.0.0.0/8")
+            .await
+            .unwrap();
+        assets::record_observation(
+            &mut tx,
+            id,
+            scan_id,
+            "10.0.0.0/8",
+            Reachability::Responsive,
+            ObservationCounts {
+                open: 1,
+                ..ObservationCounts::default()
+            },
+        )
+        .await
+        .unwrap();
+        if let Some(version) = version {
+            assets::record_cve(
+                &mut tx,
+                id,
+                scan_id,
+                "ExampleServer",
+                version,
+                "CVE-2099-0001",
+                "high",
+                "Avis de test",
+            )
+            .await
+            .unwrap();
+        }
+        tx.commit().await.unwrap();
+        asset_id = Some(id);
+
+        let listed = assets::list(pool, 10, 0).await.unwrap();
+        let current = &listed[0].cves;
+        match version {
+            Some(version) => {
+                assert_eq!(current.len(), 1);
+                assert_eq!(current[0].version, version);
+            }
+            None => assert!(
+                current.is_empty(),
+                "un ancien avis ne doit pas rester actuel"
+            ),
+        }
+    }
+
+    let stored: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM cve_observations WHERE asset_id = ?")
+            .bind(asset_id.unwrap().get())
+            .fetch_one(pool)
+            .await
+            .unwrap();
+    assert_eq!(stored, 2, "les deux correspondances restent historisées");
+}
+
+/// La pagination de l'export porte sur les machines visibles. Un actif masqué
+/// placé au début de l'ordre ne doit pas consommer une place dans la limite.
+#[tokio::test]
+async fn visible_assets_are_filtered_before_limit_and_offset() {
+    let db = Database::open_in_memory().await.unwrap();
+    let pool = db.pool();
+    let scan_id = scans::create(pool, &new_scan("visibilite")).await.unwrap();
+    let mut tx = pool.begin().await.unwrap();
+    for (last, open) in [(1_u8, 0_i64), (2, 1), (3, 1)] {
+        let id = assets::upsert(
+            &mut tx,
+            IpAddr::V4(Ipv4Addr::new(10, 0, 0, last)),
+            "10.0.0.0/8",
+        )
+        .await
+        .unwrap();
+        assets::record_observation(
+            &mut tx,
+            id,
+            scan_id,
+            "10.0.0.0/8",
+            Reachability::Responsive,
+            ObservationCounts {
+                open,
+                ..ObservationCounts::default()
+            },
+        )
+        .await
+        .unwrap();
+    }
+    tx.commit().await.unwrap();
+
+    assert_eq!(
+        assets::list(pool, 1, 0).await.unwrap()[0].ip_text,
+        "10.0.0.1"
+    );
+    assert_eq!(
+        assets::list_visible(pool, 1, 0).await.unwrap()[0].ip_text,
+        "10.0.0.2"
+    );
+    assert_eq!(
+        assets::list_visible(pool, 1, 1).await.unwrap()[0].ip_text,
+        "10.0.0.3"
+    );
+    assert!(assets::list_visible(pool, 1, 2).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_certificate_is_attached_to_the_port_from_its_own_scan() {
+    let db = Database::open_in_memory().await.unwrap();
+    let pool = db.pool();
+    let first = scans::create(pool, &new_scan("tls-a")).await.unwrap();
+    let second = scans::create(pool, &new_scan("tls-b")).await.unwrap();
+    let mut tx = pool.begin().await.unwrap();
+    let asset_id = assets::upsert(
+        &mut tx,
+        IpAddr::V4(Ipv4Addr::new(10, 0, 0, 31)),
+        "10.0.0.0/8",
+    )
+    .await
+    .unwrap();
+    let first_port = assets::record_port(&mut tx, asset_id, first, 443, PortState::Open, None)
+        .await
+        .unwrap();
+    let second_port = assets::record_port(&mut tx, asset_id, second, 443, PortState::Open, None)
+        .await
+        .unwrap();
+    assert_ne!(first_port, second_port);
+    let selected = assets::latest_port_observation(&mut tx, asset_id, first, 443)
+        .await
+        .unwrap();
+    assert_eq!(selected, Some(first_port));
+    assets::record_certificate(
+        &mut tx,
+        selected.unwrap(),
+        "certificat du premier scan",
+        "CA",
+        "2026-01-01",
+        "2027-01-01",
+        "",
+        false,
+        false,
+    )
+    .await
+    .unwrap();
+    tx.commit().await.unwrap();
+
+    let attached_scan: i64 = sqlx::query_scalar(
+        "SELECT p.scan_id FROM certificate_observations c \
+         JOIN port_observations p ON p.id = c.port_observation_id \
+         WHERE c.subject = 'certificat du premier scan'",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    assert_eq!(attached_scan, first.get());
+}
+
 #[tokio::test]
 async fn assets_are_sorted_numerically_not_lexicographically() {
     let db = Database::open_in_memory().await.unwrap();
@@ -289,6 +476,46 @@ fn loopback_policy() -> ScopePolicy {
         vec![AuthorizedScope::new("127.0.0.0/8".parse().unwrap(), None)],
         1024,
     )
+}
+
+async fn scan_loopback_port(db: &Database, public_id: &str, port: u16) {
+    let pool = db.pool();
+    let scan_id = scans::create(
+        pool,
+        &NewScan {
+            port_spec: port.to_string(),
+            ..new_scan(public_id)
+        },
+    )
+    .await
+    .unwrap();
+    let plan = ScanPlan::authorize(
+        &loopback_policy(),
+        EngineLimits::default(),
+        ScanRequest {
+            target: "127.0.0.1/32".parse().unwrap(),
+            ports: port.to_string().parse().unwrap(),
+            concurrency: 1,
+            connect_timeout: Duration::from_millis(250),
+            connection_attempts_per_second: None,
+            read_banners: false,
+            banner_timeout_ms: 200,
+            resolve_hostnames: false,
+            dns_timeout_ms: 200,
+            read_mac_addresses: false,
+            inspect_tls: false,
+        },
+    )
+    .unwrap();
+    let (sender, receiver) = mpsc::channel(16);
+    let engine = tokio::spawn(run_scan(plan, sender, CancellationToken::new()));
+    assert_eq!(
+        persist_scan(db, scan_id, "127.0.0.0/8", receiver)
+            .await
+            .unwrap(),
+        ScanOutcome::Completed
+    );
+    assert_eq!(engine.await.unwrap(), ScanOutcome::Completed);
 }
 
 #[tokio::test]
@@ -346,6 +573,77 @@ async fn a_real_scan_is_persisted_end_to_end() {
     assert!(ports[0].latency_us.is_some());
 }
 
+/// Un bilan de machine est écrit même si aucun port ouvert n'est émis par le
+/// moteur. Le deuxième scan traverse vraiment la pile TCP et l'écrivain.
+#[tokio::test]
+async fn a_real_rescan_after_service_closure_hides_the_asset() {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let db = Database::open_in_memory().await.unwrap();
+    let pool = db.pool();
+
+    scan_loopback_port(&db, "service-ouvert", port).await;
+    let asset = &assets::list(pool, 10, 0).await.unwrap()[0];
+    assert_eq!(asset.open_ports, 1);
+    assert_eq!(stats::overview(pool).await.unwrap().open_ports, 1);
+    assert_eq!(
+        stats::top_open_ports(pool, 10).await.unwrap(),
+        vec![(i64::from(port), 1)]
+    );
+
+    drop(listener);
+    scan_loopback_port(&db, "service-ferme", port).await;
+
+    let listed = assets::list(pool, 10, 0).await.unwrap();
+    assert_eq!(listed.len(), 1, "l'historique brut reste consultable");
+    assert_eq!(
+        listed[0].open_ports, 0,
+        "l'inventaire visible masquera l'actif"
+    );
+    assert_eq!(stats::overview(pool).await.unwrap().open_ports, 0);
+    assert!(stats::top_open_ports(pool, 10).await.unwrap().is_empty());
+    let history = assets::ports_for(pool, listed[0].id).await.unwrap();
+    assert_eq!(
+        history.len(),
+        1,
+        "l'ancien port ouvert reste dans l'historique"
+    );
+    assert_eq!(history[0].state, PortState::Open);
+}
+
+/// Le bilan visible porte sur les ports choisis pour le dernier scan, même si
+/// un autre port ouvert n'a pas été resondé. Garder le même jeu de ports est
+/// donc nécessaire pour comparer deux inventaires visibles.
+#[tokio::test]
+async fn a_scan_of_another_port_replaces_the_visible_open_count() {
+    let active = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let open_port = active.local_addr().unwrap().port();
+    let temporary = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let other_port = temporary.local_addr().unwrap().port();
+    drop(temporary);
+
+    let db = Database::open_in_memory().await.unwrap();
+    scan_loopback_port(&db, "premier-port", open_port).await;
+    assert_eq!(
+        assets::list(db.pool(), 10, 0).await.unwrap()[0].open_ports,
+        1
+    );
+
+    scan_loopback_port(&db, "autre-port", other_port).await;
+    assert_eq!(
+        assets::list(db.pool(), 10, 0).await.unwrap()[0].open_ports,
+        0
+    );
+    assert_eq!(stats::overview(db.pool()).await.unwrap().open_ports, 0);
+    assert!(
+        stats::top_open_ports(db.pool(), 10)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    drop(active);
+}
+
 /// Les résultats doivent survivre à la fermeture complète de la base, ce qui
 /// est la seule façon de vérifier la persistance réelle.
 #[tokio::test]
@@ -385,6 +683,35 @@ async fn results_survive_a_restart() {
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].ip_text, "10.1.2.3");
     assert_eq!(listed[0].open_ports, 1);
+}
+
+#[tokio::test]
+async fn a_closed_port_updates_legacy_assets_without_a_host_bilan() {
+    let db = Database::open_in_memory().await.unwrap();
+    let pool = db.pool();
+    let address = IpAddr::V4(Ipv4Addr::new(10, 1, 2, 4));
+
+    let first = scans::create(pool, &new_scan("port-ouvert")).await.unwrap();
+    let mut tx = pool.begin().await.unwrap();
+    let asset = assets::upsert(&mut tx, address, "10.0.0.0/8")
+        .await
+        .unwrap();
+    assets::record_port(&mut tx, asset, first, 443, PortState::Open, Some(100))
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(assets::list(pool, 10, 0).await.unwrap()[0].open_ports, 1);
+
+    let second = scans::create(pool, &new_scan("port-ferme")).await.unwrap();
+    let mut tx = pool.begin().await.unwrap();
+    assets::record_port(&mut tx, asset, second, 443, PortState::Closed, Some(100))
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+
+    assert_eq!(assets::list(pool, 10, 0).await.unwrap()[0].open_ports, 0);
+    assert_eq!(stats::overview(pool).await.unwrap().open_ports, 0);
+    assert!(stats::top_open_ports(pool, 10).await.unwrap().is_empty());
 }
 
 /// Une annulation ne doit pas détruire ce qui a déjà été découvert.

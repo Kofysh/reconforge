@@ -28,15 +28,36 @@ label = "Laboratoire de test en boucle locale"
 // Le processus démarre dans un répertoire temporaire : le chemin du binaire
 // doit donc être absolu, résolu depuis l'emplacement de ce script.
 const here = dirname(fileURLToPath(import.meta.url));
+const windowsGnu = process.platform === 'win32';
 const binary = process.env.RECONFORGE_BIN
 	? resolve(process.env.RECONFORGE_BIN)
-	: resolve(here, '../../target/debug/recon-api');
+	: resolve(
+			here,
+			windowsGnu
+				? '../../target/x86_64-pc-windows-gnu/debug/recon-api.exe'
+				: '../../target/debug/recon-api'
+		);
 // Le binaire doit embarquer le frontend : toute commande `cargo` lancée sans
 // cette fonctionnalité le remplace par une version qui ne sert que l'API. On
 // le reconstruit donc systématiquement, ce qui est quasi instantané lorsque
 // rien n'a changé.
 if (!process.env.RECONFORGE_BIN) {
-	execFileSync('cargo', ['build', '-p', 'recon-api', '--features', 'embed-ui'], {
+	const command = windowsGnu ? 'rustup' : 'cargo';
+	const args = windowsGnu
+		? [
+				'run',
+				'1.100.0-x86_64-pc-windows-gnu',
+				'cargo',
+				'build',
+				'-p',
+				'recon-api',
+				'--features',
+				'embed-ui',
+				'--target',
+				'x86_64-pc-windows-gnu'
+			]
+		: ['build', '-p', 'recon-api', '--features', 'embed-ui'];
+	execFileSync(command, args, {
 		cwd: resolve(here, '../..'),
 		stdio: 'inherit',
 		env: { ...process.env, SQLX_OFFLINE: 'true' }

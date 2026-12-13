@@ -24,6 +24,21 @@ Préfixe `/api/v1`. La spécification complète et à jour est servie à
 
 Aucun verbe d'écriture n'existe sur `/scopes` : voir [securite.md](securite.md).
 
+`GET /health` répond avec le statut HTTP 200 même si la base est indisponible.
+Le corps distingue alors `status: "degraded"` et `database: false` de l'état
+sain (`status: "ok"`, `database: true`). Un contrôle de santé doit donc lire le
+corps, et pas seulement le code HTTP.
+
+`GET /assets` expose l'inventaire brut, y compris les adresses sans port ouvert.
+L'interface filtre ces adresses. `GET /assets/{id}/ports` renvoie les observations
+historiques des ports, triées de la plus récente à la plus ancienne.
+Les avis CVE renvoyés avec un actif proviennent seulement de son dernier bilan
+de scan. Les anciennes lignes sans identifiant de scan restent en base mais
+ne sont pas montrées comme des avis actuels avant un nouveau scan.
+`GET /assets/export.csv` filtre d'abord les actifs dont le dernier bilan
+contient un port ouvert, puis exporte au plus 10 000 de ces actifs visibles,
+triés par adresse.
+
 ## Format d'erreur
 
 ```json
@@ -59,7 +74,7 @@ le tableau de bord pour défectueux.
 | Indicateur | Définition |
 |---|---|
 | `total_assets` | Actifs distincts jamais observés |
-| `open_ports` | Couples (actif, port) dont une observation `open` existe |
+| `open_ports` | Somme des ports ouverts dans le dernier bilan de chaque actif ; un scan partiel sur d'autres ports remplace ce bilan visible |
 | `detected_services` | Noms de services distincts **réellement identifiés**. Ne compte que les attributions `observed` : inclure les déductions d'après le port transformerait une convention en découverte |
 | `completed_scans` | Scans en état `completed` |
 | `active_scans` | Scans en état `pending` ou `running` |
@@ -82,10 +97,17 @@ persistance reçoit tout. L'état complet reste interrogeable en REST.
 
 ## Authentification
 
-Sur une écoute hors boucle locale, toutes les requêtes exigent
-`Authorization: Bearer <jeton>`.
+Lorsqu'un jeton est configuré, **toutes** les routes sous `/api/v1` exigent
+`Authorization: Bearer <jeton>`, y compris `/health` et `/openapi.json`, même
+si le serveur écoute sur la boucle locale. Hors boucle locale, le serveur
+refuse de démarrer sans jeton non vide. L'interface permet de saisir le jeton
+pour ses appels API, y compris le flux SSE ; il n'est pas écrit dans un fichier
+de configuration du navigateur.
 
 ## Pagination
 
-`page` (à partir de 1) et `per_page` (défaut 50, plafond 200), en paramètres de
-requête optionnels.
+`GET /assets` et `GET /scans` appliquent `page` (à partir de 1) et `per_page`
+(50 par défaut, plafond 200). Les valeurs inférieures à 1 sont ramenées à 1 ;
+une taille de page supérieure à 200 est ramenée à 200. Pour les scans, l'ordre
+est du plus récent au plus ancien ; deux pages successives renvoient deux
+tranches distinctes de cet historique.

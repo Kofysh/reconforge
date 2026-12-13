@@ -267,7 +267,7 @@ export interface components {
             mac?: string | null;
             /**
              * Format: int64
-             * @description Ports actuellement ouverts.
+             * @description Ports ouverts dans le dernier bilan de cet actif.
              */
             open_ports: number;
             /** @description Confiance de l'identification. `observed` lorsqu'elle existe. */
@@ -429,7 +429,7 @@ export interface components {
             failed_scans: number;
             /**
              * Format: int64
-             * @description Couples (actif, port) dont une observation « ouvert » existe.
+             * @description Somme des ports ouverts dans le dernier bilan de chaque actif.
              */
             open_ports: number;
             /** @description Ports ouverts les plus répandus, du plus fréquent au moins fréquent. */
@@ -459,7 +459,7 @@ export interface components {
         PortFrequency: {
             /**
              * Format: int64
-             * @description Machines sur lesquelles ce port est ouvert.
+             * @description Machines dont le dernier bilan indique ce port ouvert.
              */
             hosts: number;
             /**
@@ -903,6 +903,13 @@ export interface operations {
             };
             /** @description Cible trop grande */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tous les créneaux de scan sont occupés */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

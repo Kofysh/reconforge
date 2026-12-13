@@ -39,10 +39,12 @@ Projet académique (OTERIA Cyber School, B2 2026/2027). **L'outil est fonctionne
 | Persistance SQLite : schéma, migrations, écrivain unique | Terminé |
 | API REST, SSE, authentification, configuration | Terminé |
 | Frontend SvelteKit : six pages, temps réel, cartographie | Terminé |
-| Distribution Docker, binaire autonome, intégration continue | Terminé |
+| Binaire autonome et intégration continue | Terminé |
+| Déploiement Docker avec interface authentifiée | Implémenté ; validation Docker en laboratoire à effectuer |
 
-Tout ce qui n'est pas marqué *Terminé* ne fonctionne pas. Ce tableau est mis à
-jour quand une fonctionnalité est réellement livrée, jamais par anticipation.
+Le déploiement Docker dispose d'une configuration Compose, d'un contrôle de
+santé authentifié et d'une saisie du jeton dans l'interface. Son exécution sur
+le réseau du laboratoire reste à valider.
 
 ## Architecture
 
@@ -74,6 +76,11 @@ progression affichée en direct dans le navigateur.
 
 ### Linux / macOS
 
+Les scripts de démarrage et `cargo run` lancent l'API sans interface
+embarquée. Pour servir l'interface, compiler d'abord le frontend puis le
+backend avec `--features embed-ui` comme indiqué dans
+[l'installation](docs/installation.md).
+
 ```bash
 ./start.sh
 # ou directement :
@@ -82,21 +89,28 @@ cargo run -p recon-api
 
 ### Windows
 
-```bat
-start.bat
-```
-
-Ou en PowerShell :
+La voie testée sur ce poste est PowerShell avec la cible Rust GNU. Le script
+construit l'interface, compile le serveur avec `embed-ui`, puis le lance :
 
 ```powershell
 .\start.ps1
 ```
 
-Vous pouvez aussi lancer directement avec Cargo sur tous les systèmes :
+Pour effectuer les étapes manuellement depuis la racine du dépôt :
 
-```bash
-cargo run -p recon-api
+```powershell
+pnpm --dir frontend install --frozen-lockfile
+pnpm --dir frontend build
+$env:SQLX_OFFLINE = 'true'
+rustup run 1.100.0-x86_64-pc-windows-gnu cargo build -p recon-api --features embed-ui --target x86_64-pc-windows-gnu
+if (-not (Test-Path reconforge.toml)) { Copy-Item reconforge.example.toml reconforge.toml }
+.\target\x86_64-pc-windows-gnu\debug\recon-api.exe
 ```
+
+Ne recopier le fichier d'exemple que si le fichier local n'existe pas déjà.
+`start.bat` effectue les mêmes étapes depuis l'invite de commandes. Les deux
+scripts choisissent la cible GNU : la cible MSVC par défaut réclame ici
+`link.exe`, absent de ce poste.
 
 Le serveur écoute sur `127.0.0.1:8080`. Vérifier qu'il répond :
 
@@ -113,7 +127,7 @@ curl http://127.0.0.1:8080/api/v1/scopes
 Lancer un scan :
 
 ```bash
-curl -X POST http://127.0.0.1:8080/api/v1/scans -H 'Content-Type: application/json' -d '{"target":"192.168.50.0/24","ports":"22,80,443"}'
+curl -X POST http://127.0.0.1:8080/api/v1/scans -H 'Content-Type: application/json' -d '{"target":"127.0.0.1/32","ports":"8080"}'
 ```
 
 Suivre sa progression en direct :
@@ -122,11 +136,18 @@ Suivre sa progression en direct :
 curl -N http://127.0.0.1:8080/api/v1/scans/<identifiant>/events
 ```
 
-Consulter l'inventaire :
+Consulter l'inventaire brut via l'API :
 
 ```bash
 curl http://127.0.0.1:8080/api/v1/assets
 ```
+
+L'interface affiche les appareils dont le dernier bilan de scan comporte au
+moins un port ouvert. Un scan partiel sur d'autres ports remplace ce bilan.
+Les machines sans port ouvert restent dans l'historique des scans et dans la réponse
+brute de l'API. La carte montre ces mêmes appareils avec le logo du système
+lorsqu'il a été identifié dans une bannière. L'export CSV de l'interface ne
+contient que les appareils affichables.
 
 La spécification complète de l'API est servie à
 `http://127.0.0.1:8080/api/v1/openapi.json`.
@@ -211,6 +232,9 @@ pnpm --dir frontend build && cargo build -p recon-api --features embed-ui
 pnpm --dir frontend test:e2e
 ```
 
+Sous Windows sur ce poste, utiliser la cible GNU et `SQLX_OFFLINE=true` pour
+les commandes Rust ; [docs/tests.md](docs/tests.md) donne la suite complète.
+
 ## Limites connues
 
 - IPv4 et IPv6 sont pris en charge. La pile IPv6 étant absente de
@@ -218,11 +242,12 @@ pnpm --dir frontend test:e2e
   vérifié que structurellement : autorisation, planification, persistance et
   tri. Le comportement d'un scan IPv6 réel doit être confirmé en laboratoire.
 - La découverte d'hôtes repose sur des sondes TCP. Une machine allumée mais
-  n'écoutant sur aucun des ports sondés est signalée comme *sans réponse*,
-  jamais comme *éteinte*.
-- Les adresses MAC sont lues dans le cache de voisinage du noyau : elles ne
-  sont donc disponibles que pour les machines situées sur le même segment de
-  niveau 2 que le scanner.
+  n'écoutant sur aucun des ports sondés peut répondre à une sonde ICMP ; une
+  absence de réponse ne prouve jamais qu'elle est éteinte. Les vues d'actifs
+  ne montrent que les adresses dont le dernier bilan contient un port ouvert.
+- Les adresses MAC proviennent du voisinage local : cache noyau sous Linux,
+  `SendARP` pour IPv4 sous Windows. Elles ne couvrent pas les machines au-delà
+  d'un routeur.
 - La cartographie regroupe les actifs par périmètre autorisé. Il s'agit d'un
   regroupement **logique**, et non d'une topologie physique observée, qu'un
   scan TCP connect ne permet pas de révéler.

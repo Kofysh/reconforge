@@ -36,6 +36,12 @@
 <div class="flex flex-col gap-6">
 	{#if assets.isPending}
 		<Skeleton class="h-20 w-full" />
+	{:else if assets.isError}
+		<Card>
+			<p class="text-danger text-sm" role="alert">
+				Impossible de charger l'actif. Vérifiez la connexion au serveur et réessayez.
+			</p>
+		</Card>
 	{:else if !asset}
 		<Card><p class="text-danger text-sm">Actif introuvable.</p></Card>
 	{:else}
@@ -65,7 +71,7 @@
 							{#if asset.os_confidence}
 								<span
 									class="bg-state-open-bg text-state-open ml-1 rounded px-1 py-0.5 text-[10px]"
-									title="Lu dans une bannière ou un certificat. Aucune empreinte de pile TCP."
+									title="Indice lu dans une bannière. Aucune empreinte de pile TCP."
 								>
 									{confidenceLabel(asset.os_confidence)}
 								</span>
@@ -108,6 +114,10 @@
 			>
 				{#if ports.isPending}
 					<Skeleton class="h-32 w-full" />
+				{:else if ports.isError}
+					<p class="text-danger text-sm" role="alert">
+						Impossible de charger les ports observés. Vérifiez la connexion au serveur et réessayez.
+					</p>
 				{:else if (ports.data ?? []).length === 0}
 					<EmptyState icon={DoorOpen} title="Aucune observation de port enregistrée" />
 				{:else}
@@ -122,7 +132,7 @@
 							</tr>
 						</thead>
 						<tbody class="divide-border-subtle divide-y">
-							{#each ports.data ?? [] as port (`${port.port}-${port.observed_at}`)}
+							{#each ports.data ?? [] as port, index (index)}
 								<tr>
 									<td class="tabular py-2 pr-4 font-mono text-xs">{port.port}</td>
 									<td class="py-2 pr-4"><StateBadge state={port.state} /></td>
@@ -162,7 +172,7 @@
 							{/each}
 						</tbody>
 					</table>
-					{#each (ports.data ?? []).filter((port) => port.certificate) as port (port.port)}
+					{#each (ports.data ?? []).filter((port) => port.certificate) as port, index (index)}
 						{@const cert = port.certificate!}
 						<div class="border-border-subtle mt-4 rounded-md border p-3">
 							<div class="flex flex-wrap items-center gap-2">

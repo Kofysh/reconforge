@@ -32,6 +32,21 @@ pnpm --dir frontend build && cargo build -p recon-api --features embed-ui
 pnpm --dir frontend test:e2e
 ```
 
+Sous Windows sur ce poste, la cible Rust disponible est GNU. Les commandes
+Rust ci-dessus doivent être remplacées par :
+
+```powershell
+$env:SQLX_OFFLINE = 'true'
+rustup run 1.100.0-x86_64-pc-windows-gnu cargo clippy --workspace --all-targets --target x86_64-pc-windows-gnu -- -D warnings
+rustup run 1.100.0-x86_64-pc-windows-gnu cargo test --workspace --target x86_64-pc-windows-gnu
+pnpm --dir frontend build
+rustup run 1.100.0-x86_64-pc-windows-gnu cargo build -p recon-api --features embed-ui --target x86_64-pc-windows-gnu
+pnpm --dir frontend test:e2e
+```
+
+Le navigateur Edge peut être sélectionné avec
+`PLAYWRIGHT_CHROMIUM_PATH` si Chromium de Playwright n'est pas installé.
+
 ## Répartition
 
 | Niveau | Emplacement | Ce qu'il couvre |

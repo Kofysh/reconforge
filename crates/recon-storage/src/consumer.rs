@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::net::IpAddr;
 
-use recon_core::{PortState, ServiceEvidence};
+use recon_core::{PortState, Reachability, ServiceEvidence};
 use recon_engine::{EngineEvent, ScanOutcome};
 use tokio::sync::mpsc::Receiver;
 
@@ -164,7 +164,8 @@ pub async fn persist_scan(
                 let names = certificate.subject_alt_names.join(",");
                 let mut tx = pool.begin().await?;
                 let asset_id = assets::upsert(&mut tx, address, subnet).await?;
-                let observation = assets::latest_port_observation(&mut tx, asset_id, port).await?;
+                let observation =
+                    assets::latest_port_observation(&mut tx, asset_id, scan_id, port).await?;
                 if let Some(observation) = observation {
                     assets::record_certificate(
                         &mut tx,
@@ -204,7 +205,7 @@ pub async fn persist_scan(
                 let mut tx = pool.begin().await?;
                 let asset_id = assets::upsert(&mut tx, address, subnet).await?;
                 assets::record_cve(
-                    &mut tx, asset_id, &product, &version, &cve_id, &severity, &summary,
+                    &mut tx, asset_id, scan_id, &product, &version, &cve_id, &severity, &summary,
                 )
                 .await?;
                 tx.commit().await?;
@@ -248,6 +249,21 @@ async fn flush_remaining(
     let mut tx = db.pool().begin().await?;
     for (address, ports) in pending {
         let asset_id = assets::upsert(&mut tx, address, subnet).await?;
+        // Le bilan reste partiel, mais ses ports ouverts ont bien été vus.
+        // Sans cette ligne, un ancien bilan masquerait la découverte faite
+        // avant l'annulation.
+        assets::record_observation(
+            &mut tx,
+            asset_id,
+            scan_id,
+            subnet,
+            Reachability::Responsive,
+            ObservationCounts {
+                open: i64::try_from(ports.len()).unwrap_or(i64::MAX),
+                ..ObservationCounts::default()
+            },
+        )
+        .await?;
         for port in ports {
             let observation_id = assets::record_port(
                 &mut tx,

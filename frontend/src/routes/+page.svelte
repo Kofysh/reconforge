@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { overviewQuery, scansQuery } from '#lib/api/queries';
+	import { assetsQuery, overviewQuery, scansQuery } from '#lib/api/queries';
 	import Card from '#lib/components/ui/Card.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
@@ -14,7 +14,9 @@
 	import Wrench from '@lucide/svelte/icons/wrench';
 
 	const overview = overviewQuery();
+	const assets = assetsQuery();
 	const scans = scansQuery();
+	const activeAssets = $derived((assets.data ?? []).filter((asset) => asset.open_ports > 0).length);
 
 	const recent = $derived((scans.data ?? []).slice(0, 5));
 
@@ -31,19 +33,22 @@
 		</p>
 	</div>
 
-	{#if overview.isError}
+	{#if overview.isError || assets.isError}
 		<Card>
 			<p class="text-danger text-sm">
-				Impossible de charger les statistiques. Le serveur est-il démarré ?
+				{overview.isError
+					? 'Impossible de charger les statistiques. Vérifiez la connexion au serveur.'
+					: 'Impossible de charger les appareils actifs. Vérifiez la connexion au serveur.'}
 			</p>
 		</Card>
 	{:else}
 		<div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
 			<StatCard
-				label="Actifs recensés"
-				value={overview.data?.total_assets}
+				label="Appareils actifs"
+				value={activeAssets}
 				icon={Server}
-				loading={overview.isPending}
+				loading={assets.isPending}
+				hint="Port ouvert lors du dernier scan de chaque machine"
 			/>
 			<StatCard
 				label="Ports ouverts"
@@ -81,6 +86,8 @@
 						<Skeleton class="h-10 w-full" />
 					{/each}
 				</div>
+			{:else if scans.isError}
+				<p class="text-danger text-sm">Impossible de charger les scans récents.</p>
 			{:else if recent.length === 0}
 				<EmptyState
 					icon={Activity}
@@ -113,11 +120,13 @@
 		>
 			{#if overview.isPending}
 				<Skeleton class="h-32 w-full" />
+			{:else if overview.isError}
+				<p class="text-danger text-sm">Impossible de charger la répartition des ports.</p>
 			{:else if (overview.data?.top_ports ?? []).length === 0}
 				<EmptyState
 					icon={DoorOpen}
 					title="Aucun port ouvert observé"
-					description="Ce graphique se remplit dès qu'un scan a trouvé des ports ouverts."
+					description="Ce graphique montre les ports ouverts lors du dernier scan de chaque machine."
 				/>
 			{:else}
 				<ul class="flex flex-col gap-2">

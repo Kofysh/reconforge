@@ -10,7 +10,9 @@ import { createServer, type Server } from 'node:net';
 
 /** Ouvre un port d'écoute sur la boucle locale, pour avoir quelque chose à découvrir. */
 async function listenOn(port: number): Promise<Server> {
-	const server = createServer();
+	const server = createServer((socket) => {
+		if (port === OPEN_PORT) socket.write('SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.6\r\n');
+	});
 	await new Promise<void>((resolve, reject) => {
 		server.once('error', reject);
 		server.listen(port, '127.0.0.1', resolve);
@@ -34,7 +36,7 @@ test('le tableau de bord se charge et annonce un serveur joignable', async ({ pa
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: "Vue d'ensemble", level: 1 })).toBeVisible();
 	await expect(page.getByText('Connecté', { exact: true })).toBeVisible();
-	await expect(page.getByText('Actifs recensés')).toBeVisible();
+	await expect(page.getByText('Appareils actifs')).toBeVisible();
 });
 
 test('une cible hors périmètre est refusée avec une explication', async ({ page }) => {
@@ -92,11 +94,18 @@ test('parcours complet : scan, résultats, actif, cartographie', async ({ page }
 	await expect(page).toHaveURL(/\/assets\/\d+$/);
 	await expect(page.getByRole('cell', { name: String(OPEN_PORT) })).toBeVisible();
 	await expect(page.getByText('Ouvert', { exact: true }).first()).toBeVisible();
+	await expect(page.getByText('Ubuntu', { exact: true }).first()).toBeVisible();
 
 	// 5. La cartographie affiche l'actif, avec sa mise en garde.
 	await page.goto('/map');
 	await expect(page.getByText('Regroupement logique, pas une topologie physique.')).toBeVisible();
 	await expect(page.locator('canvas').first()).toBeVisible({ timeout: 10_000 });
+	if (process.env.RECONFORGE_MAP_SCREENSHOT) {
+		await page.waitForTimeout(500);
+		await page
+			.locator('.network-canvas')
+			.screenshot({ path: process.env.RECONFORGE_MAP_SCREENSHOT });
+	}
 });
 
 test('les résultats survivent à un rechargement complet', async ({ page }) => {
@@ -115,7 +124,7 @@ test('les périmètres sont consultables mais non modifiables', async ({ page })
 		page.getByText(/Les périmètres ne peuvent pas être modifiés depuis cette interface/)
 	).toBeVisible();
 	// Aucun champ de saisie ni bouton d'action sur cette page.
-	await expect(page.locator('input:not([type="checkbox"])')).toHaveCount(0);
+	await expect(page.locator('main input:not([type="checkbox"])')).toHaveCount(0);
 });
 
 test('la navigation au clavier atteint chaque section', async ({ page }) => {
@@ -126,11 +135,11 @@ test('la navigation au clavier atteint chaque section', async ({ page }) => {
 	}
 });
 
-// Dernier du fichier : il ajoute 64 actifs, que les tests précédents ne
+// Dernier du fichier : il ajoute 64 observations, que les tests précédents ne
 // prévoient pas.
-test("l'inventaire montre toutes les machines, au-delà d'une page de l'API", async ({ page }) => {
-	// 64 adresses de la boucle locale, qui répondent toutes : davantage que les
-	// 50 actifs qu'une page de l'API renvoie par défaut.
+test("l'inventaire masque les machines sans port ouvert", async ({ page }) => {
+	// La boucle locale répond, mais un port fermé ne suffit pas pour afficher
+	// une machine dans l'inventaire ou sur la carte.
 	await page.goto('/scans');
 	await page.getByLabel('Cible').fill('127.0.0.0/26');
 	await page.getByLabel('Ports').fill(String(CLOSED_PORT));
@@ -138,13 +147,12 @@ test("l'inventaire montre toutes les machines, au-delà d'une page de l'API", as
 	await expect(page).toHaveURL(/\/scans\/[0-9a-f-]+$/);
 	await expect(page.getByText('Terminé', { exact: true })).toBeVisible({ timeout: 15_000 });
 
-	// La dernière adresse du bloc, triée après les 50 premières, figure bien à
-	// l'inventaire…
 	await page.goto('/assets');
 	const last = page.getByRole('link', { name: '127.0.0.63', exact: true });
-	await expect(last).toBeVisible({ timeout: 10_000 });
-
-	// … et sa page de détail la retrouve.
-	await last.click();
-	await expect(page.getByRole('heading', { name: '127.0.0.63', level: 1 })).toBeVisible();
+	await expect(last).toHaveCount(0);
+	// Le dernier scan de 127.0.0.1 a lui aussi porté sur ce port fermé :
+	// son ancien résultat ouvert reste historique, mais n'est plus visible.
+	await expect(page.getByRole('link', { name: '127.0.0.1', exact: true })).toHaveCount(0);
+	await page.goto('/map');
+	await expect(page.getByText('0 appareil(s) actif(s)')).toBeVisible();
 });

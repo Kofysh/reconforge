@@ -3,10 +3,9 @@
 # Copiez ce fichier vers `reconforge.toml` et adaptez-le. Le fichier réel est
 # exclu de Git car il peut contenir un jeton d'authentification.
 #
-# Chaque valeur est également surchargeable par une variable d'environnement
-# préfixée RECONFORGE__ (le double tiret bas sépare les sections), pour les
-# déploiements en conteneur. Le chargement de la configuration est implémenté
-# à l'étape P1.2.
+# Seules l'adresse d'écoute, le jeton et le chemin SQLite sont surchargeables
+# par environnement : RECONFORGE__SERVER__LISTEN,
+# RECONFORGE__SERVER__TOKEN et RECONFORGE__STORAGE__PATH.
 
 [server]
 # Boucle locale par défaut. ReconForge est un outil de scan : quiconque atteint
@@ -63,20 +62,19 @@ banner_timeout_ms = 400
 resolve_hostnames = true
 dns_timeout_ms = 500
 
-# Chercher l'adresse MAC dans le cache de voisinage du noyau.
-# N'emet aucun paquet et n'exige aucun privilege : le noyau a deja rempli ce
-# cache en contactant les machines. N'aboutit que sur le meme segment de
-# niveau 2 ; au-dela d'un routeur, seule l'adresse du routeur y figure.
+# Chercher l'adresse MAC sur le segment local. Sous Linux, lit le cache de
+# voisinage du noyau sans emettre de paquet. Sous Windows, SendARP peut envoyer
+# une requete locale si l'adresse n'est pas deja connue. N'aboutit pas au-dela
+# d'un routeur et ne couvre pas les adresses IPv6.
 read_mac_addresses = true
 
 # Inspecter les certificats TLS des ports qui s'y pretent.
 #
-# ATTENTION : c'est la SEULE etape du moteur qui emet quelque chose. Une
-# negociation TLS exige par nature que le client parle en premier. L'activer,
-# c'est accepter d'emettre un ClientHello vers les ports concernes.
+# ATTENTION : cette etape emet un ClientHello. Le TCP Connect etablit deja une
+# connexion, l'ICMP peut envoyer un Echo et SendARP peut emettre sur Windows.
+# Activer TLS ajoute donc une negociation vers les ports concernes.
 #
-# Desactive par defaut, pour que le comportement par defaut de ReconForge
-# reste strictement passif.
+# Desactive par defaut : aucune negociation TLS n'est lancee sans ce choix.
 inspect_tls = false
 
 # Périmètres autorisés.

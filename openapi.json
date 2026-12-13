@@ -211,6 +211,9 @@
           },
           "413": {
             "description": "Cible trop grande"
+          },
+          "429": {
+            "description": "Tous les créneaux de scan sont occupés"
           }
         }
       }
@@ -505,7 +508,7 @@
           "open_ports": {
             "type": "integer",
             "format": "int64",
-            "description": "Ports actuellement ouverts."
+            "description": "Ports ouverts dans le dernier bilan de cet actif."
           },
           "os_confidence": {
             "type": [
@@ -847,7 +850,7 @@
           "open_ports": {
             "type": "integer",
             "format": "int64",
-            "description": "Couples (actif, port) dont une observation « ouvert » existe."
+            "description": "Somme des ports ouverts dans le dernier bilan de chaque actif."
           },
           "top_ports": {
             "type": "array",
@@ -893,7 +896,7 @@
           "hosts": {
             "type": "integer",
             "format": "int64",
-            "description": "Machines sur lesquelles ce port est ouvert."
+            "description": "Machines dont le dernier bilan indique ce port ouvert."
           },
           "port": {
             "type": "integer",

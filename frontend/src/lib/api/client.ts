@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch';
 import type { components, paths } from './schema';
+import { withApiAuthorization } from './auth';
 
 /**
  * Client HTTP typé, unique point de sortie vers l'API.
@@ -14,6 +15,13 @@ import type { components, paths } from './schema';
  * la même, et aucune configuration CORS n'est nécessaire.
  */
 export const api = createClient<paths>({ baseUrl: '' });
+api.use({
+	onRequest({ request }) {
+		const authorized = withApiAuthorization(request.headers);
+		const token = authorized.get('Authorization');
+		if (token) request.headers.set('Authorization', token);
+	}
+});
 
 /** Réponse d'erreur telle que l'API la renvoie. */
 export type ApiErrorBody = components['schemas']['ErrorResponse'];

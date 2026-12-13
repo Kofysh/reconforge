@@ -4,11 +4,18 @@
 // `cfg(test)`. Dans un test, une panique *est* le rapport d'échec.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use axum::body::Body;
+use axum::http::Request;
+use http_body_util::BodyExt;
+use recon_api::build_router;
 use recon_api::config::Config;
 use recon_api::manager::{ScanManager, ScanUpdate, StartScan};
-use recon_core::AuthorizedScope;
+use recon_api::state::AppState;
+use recon_core::{AuthorizedScope, ScanState};
 use recon_storage::{Database, scans};
+use std::sync::Arc;
 use tokio::sync::broadcast::error::RecvError;
+use tower::ServiceExt;
 
 /// Demande de scan rapide sur la boucle locale, sans étape réseau annexe.
 fn quick_scan() -> StartScan {
@@ -67,4 +74,93 @@ async fn the_final_state_is_stored_before_the_end_is_announced() {
         announced > 0,
         "aucune annonce de fin observée : le test ne prouverait rien"
     );
+}
+
+/// Une annulation reçue entre la création en base et le premier tour du
+/// moteur est immédiatement prise en compte.
+#[tokio::test]
+async fn a_pending_scan_can_be_cancelled_before_the_engine_starts() {
+    let db = Database::open_in_memory().await.unwrap();
+    let config = Config {
+        scopes: vec![AuthorizedScope::new("127.0.0.0/8".parse().unwrap(), None)],
+        ..Config::default()
+    };
+    let manager = ScanManager::new(db.clone(), config.scope_policy(), config.engine);
+
+    let id = manager.start(quick_scan()).await.unwrap();
+    manager.cancel(&id).await.unwrap();
+    let mut updates = manager.subscribe(&id).await.unwrap();
+
+    let state = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        loop {
+            match updates.recv().await {
+                Ok(ScanUpdate::Finished { state }) => break state,
+                Ok(_) | Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => panic!("flux fermé sans annonce de fin"),
+            }
+        }
+    })
+    .await
+    .unwrap();
+
+    assert_eq!(state, "cancelled");
+    assert_eq!(
+        scans::find_by_public_id(db.pool(), &id)
+            .await
+            .unwrap()
+            .state,
+        ScanState::Cancelled
+    );
+}
+
+/// Si l'écriture du dernier événement échoue, l'ancien comportement annonçait
+/// `completed` alors que le journal était incomplet. REST et SSE doivent
+/// annoncer le même échec après la tentative de réparation de l'état.
+#[tokio::test]
+async fn a_storage_failure_is_reported_as_failed_by_rest_and_sse() {
+    let db = Database::open_in_memory().await.unwrap();
+    sqlx::query(
+        "CREATE TRIGGER reject_finished_event BEFORE INSERT ON scan_events \
+         WHEN NEW.kind = 'finished' BEGIN SELECT RAISE(ABORT, 'injected'); END",
+    )
+    .execute(db.pool())
+    .await
+    .unwrap();
+
+    let config = Config {
+        scopes: vec![AuthorizedScope::new("127.0.0.0/8".parse().unwrap(), None)],
+        ..Config::default()
+    };
+    let manager = ScanManager::new(db.clone(), config.scope_policy(), config.engine);
+    let app = build_router(AppState {
+        db: db.clone(),
+        manager: manager.clone(),
+        config: Arc::new(config),
+    });
+    let id = manager.start(quick_scan()).await.unwrap();
+    let mut updates = manager.subscribe(&id).await.unwrap();
+
+    let state = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        loop {
+            match updates.recv().await {
+                Ok(ScanUpdate::Finished { state }) => break state,
+                Ok(_) | Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => panic!("flux fermé sans annonce de fin"),
+            }
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(state, "failed");
+
+    let request = Request::builder()
+        .uri(format!("/api/v1/scans/{id}"))
+        .body(Body::empty())
+        .unwrap();
+    let response = app.oneshot(request).await.unwrap();
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    let scan: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(scan["state"], "failed");
+    assert_eq!(scan["error_kind"], "storage_error");
 }

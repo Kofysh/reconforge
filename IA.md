@@ -798,3 +798,164 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
 - **Constat :** `link.exe` est absent de la cible MSVC, mais la toolchain `1.100.0-x86_64-pc-windows-gnu` est installée. Le diagnostic précédent avait omis cette cible utilisable.
 - **Vérification :** `rustup run 1.100.0-x86_64-pc-windows-gnu cargo test --workspace --target x86_64-pc-windows-gnu` réussi. Les tests unitaires, d'intégration et de documentation du workspace passent, 210 tests au total.
 - **Validation personnelle :** tests Rust validés sous Windows avec la cible GNU. La cible MSVC n'a pas été validée.
+
+---
+
+## 2026-12-13 — Inventaire visible et cartographie des systèmes
+
+- **Outil :** Codex
+- **Modèle :** GPT-6
+- **Demande :** masquer dans les appareils analysés et sur la carte les
+  machines sans port ouvert, améliorer la carte avec le logo de l'OS identifié,
+  puis préparer la documentation de rendu dans le style du rapport fourni.
+- **Contribution :** l'inventaire, la carte, le compteur du tableau de bord et
+  l'export CSV retiennent les machines dont le dernier état connu comporte au
+  moins un port ouvert. Les observations brutes restent dans les scans et dans
+  l'API. La carte regroupe les appareils par périmètre et pose directement le
+  logo du système identifié sur le fond, sans cercle autour ; elle utilise une
+  icône générique si le système reste inconnu. La compilation du binaire avec
+  interface embarquée est relancée quand les fichiers du frontend changent. La
+  documentation du dépôt est alignée. Un guide technique et utilisateur de 27
+  pages, avec captures réelles des menus, boutons, résultats, paramètres et
+  carte, a été produit comme livrable hors dépôt.
+- **Fichiers concernés :** `frontend/src/routes/{+page.svelte,assets/+page.svelte,map/+page.svelte}`,
+  `frontend/src/lib/features/map/NetworkGraph.svelte`,
+  `frontend/tests/journey.spec.ts`, `frontend/{package.json,pnpm-lock.yaml}`,
+  `crates/recon-api/{build.rs,src/routes.rs}`,
+  `crates/recon-storage/src/{assets,stats}.rs`,
+  `crates/recon-storage/tests/persistence.rs`, `README.md`,
+  `docs/{api,installation,limitations,securite,utilisation}.md`, `IA.md`.
+  Guide PDF et HTML dans le dossier de livrables local, hors dépôt.
+- **Vérifications :** 211 tests Rust, dont un nouveau test sur un port refermé,
+  37 tests frontend, contrôle Svelte sans erreur, compilation frontend,
+  formatage Rust et Clippy réussis. Les dix tests de bout en bout passent sur
+  Edge avec le binaire Windows GNU, y compris après la pose directe des logos.
+  Les captures finales montrent Ubuntu et Windows, issus de bannières de test
+  sur la boucle locale. Les 27 pages du guide ont été générées avec images
+  chargées et sans débordement. La couverture A4 a été corrigée et ses quatre
+  bords ont été vérifiés sans bande blanche dans le PDF. Prettier et ESLint
+  passent sur les fichiers
+  frontend modifiés. Le contrôle Prettier global signale encore des fichiers
+  antérieurs à cette contribution.
+- **Gardé / Corrigé / Rejeté :** gardé le filtrage de présentation et la conservation des observations brutes. Corrigé le zoom et la reconstruction du binaire avec frontend embarqué. Aucun changement rejeté.
+- **Validation personnelle :** parcours réel et capture finale validés.
+
+---
+
+## 2026-12-13 — Visibilité selon le dernier bilan de scan
+
+- **Outil :** Codex
+- **Modèle :** GPT-6
+- **Demande :** rendre fiable le masquage d'un appareil lorsqu'un nouveau scan
+  ne trouve plus de port ouvert, puis détailler cette règle dans la
+  documentation.
+- **Contribution :** le nombre de ports ouverts de l'inventaire et du tableau
+  de bord provient du dernier bilan enregistré pour chaque appareil. La
+  répartition des ports suit les ports réellement ouverts dans ce même scan.
+  Les anciennes données sans bilan conservent une lecture de repli fondée sur
+  leurs observations de ports. Un scan annulé après la découverte d'un port
+  enregistre un bilan partiel, afin de conserver cette découverte visible.
+  Les libellés de l'interface et le test navigateur ont été alignés.
+- **Nuance :** chaque bilan ne couvre que les ports choisis pour son scan. Un
+  nouveau scan portant sur un autre port et n'en trouvant aucun ouvert masque
+  l'appareil, même si un ancien port ouvert n'a pas été resondé. Les anciennes
+  observations restent consultables ; comparer deux inventaires demande de
+  conserver le même jeu de ports.
+- **Fichiers concernés :** `crates/recon-storage/src/{assets,stats,consumer}.rs`,
+  `crates/recon-storage/tests/persistence.rs`,
+  `crates/recon-api/src/routes.rs`, `openapi.json`,
+  `frontend/src/lib/api/schema.d.ts`,
+  `frontend/src/routes/{+page.svelte,assets/+page.svelte,map/+page.svelte}`,
+  `frontend/tests/journey.spec.ts`, `IA.md`.
+- **Vérifications :** 213 tests Rust réussis sur Windows GNU, dont deux tests
+  moteur vers SQLite couvrant le service refermé et le scan partiel sur un
+  autre port ; Clippy sans avertissement ; 37 tests frontend, contrôle Svelte
+  et build réussis ; 10 tests de bout en bout réussis sur Edge avec le binaire
+  Windows GNU reconstruit.
+- **Gardé / Corrigé / Rejeté :** gardé l'historique des ports ; corrigé la
+  visibilité fondée sur les seules anciennes lignes de ports ouverts ; aucun
+  changement rejeté.
+- **Validation personnelle :** contrôles techniques effectués ; retour de
+  l'utilisateur en attente.
+
+---
+
+## 2026-12-13 — Documentation technique et utilisateur détaillée
+
+- **Outil :** Codex
+- **Modèle :** GPT-6
+- **Demande :** transformer le guide court en une documentation plus longue et
+  explicative, en conservant le style du PDF fourni et les captures de
+  l'interface, des menus, des boutons et de la carte.
+- **Contribution :** guide A4 étendu à 53 pages, avec deux pages de sommaire,
+  50 sections et dix captures réelles de démonstration locale. Les procédures
+  couvrent Windows GNU, la configuration, les périmètres, le moteur, les cinq
+  menus, l'interprétation des résultats, l'API, SQLite, la sauvegarde, la
+  sécurité, Docker et le dépannage. Les captures ont été régénérées avec les
+  libellés de l'interface corrigés. Le guide indique le dernier bilan de scan
+  comme règle de visibilité et explique la limite des scans partiels.
+- **Fichiers concernés :** `README.md`, `reconforge.example.toml`,
+  `docs/{api,configuration,installation,limitations,moteur-reseau,securite,utilisation}.md`,
+  `IA.md`. Les fichiers PDF et HTML et les captures sont des livrables locaux
+  hors dépôt.
+- **Vérifications :** PDF de 53 pages A4 généré, dix captures intégrées et
+  chargées, aucun débordement de contenu, aucun pixel blanc sur les quatre
+  bords de la couverture rendue. La correction fonctionnelle liée au dernier
+  bilan passe 213 tests Rust, 37 tests frontend et dix tests Edge, ainsi que
+  Clippy, le contrôle Svelte et les compilations. `git diff --check` est
+  réussi. Le contrôle Prettier global garde des écarts antérieurs.
+- **Gardé / Corrigé / Rejeté :** conservé le style anthracite, rose et blanc
+  du document fourni ; corrigé les imprécisions sur l'OS, la pagination des
+  scans, l'authentification, Docker et la visibilité des actifs. Aucun élément
+  de la démonstration n'est présenté comme un audit réel d'un réseau tiers.
+- **Validation personnelle :** rendu et cohérence technique contrôlés ;
+  retour de l'utilisateur en attente.
+
+---
+
+## 2026-12-13 — Corrections intégrées et validation de la documentation
+
+- **Outil :** Codex
+- **Modèle :** GPT-6
+- **Demande :** corriger les défauts restants signalés après la revue du code,
+  puis aligner la documentation livrable sur le comportement réel.
+- **Contribution :** le lint frontend global passe après formatage. Le
+  gestionnaire réserve un créneau avant de créer un scan : la limite renvoie
+  immédiatement HTTP 429, l'annulation agit dès la création, et un échec de
+  persistance est annoncé comme `failed` en REST et SSE. La pagination des
+  scans applique le décalage demandé ; l'export CSV filtre les actifs visibles
+  avant sa limite. Les avis CVE sont liés au scan qui les a produits et seuls
+  ceux du dernier bilan sont affichés ; un certificat TLS est rattaché à un
+  port du même scan. L'interface distingue les erreurs des listes vides,
+  récupère les pages de scans et prend en charge le jeton API pour REST, CSV
+  et SSE. Les scripts Windows construisent l'interface et le binaire GNU avec
+  `embed-ui`. Compose exige un jeton, monte un exemple de configuration et
+  dispose d'un contrôle de santé authentifié. Les scripts `.sh` gardent des
+  fins de ligne LF lors d'un checkout Windows. La réponse 429 figure dans
+  OpenAPI et les types frontend générés.
+- **Fichiers concernés :** `crates/recon-api/`, `crates/recon-storage/`,
+  `migrations/0004_cve_observations.sql`, `frontend/`, `start.ps1`,
+  `start.bat`, `Dockerfile`, `compose.yaml`, `docker/healthcheck.sh`,
+  `.gitattributes`,
+  `openapi.json`, `README.md`, `docs/` et `IA.md`. Le guide PDF et ses captures
+  sont des livrables locaux hors dépôt.
+- **Vérifications :** 221 tests Rust sous Windows GNU, Clippy strict et format
+  Rust réussis ; 37 tests frontend, Svelte sans diagnostic, lint et build
+  réussis ; 11 tests de bout en bout sur Edge, dont le jeton pour REST, CSV et
+  SSE. `start.ps1` et `start.bat` ont chacun servi une API saine avec interface
+  embarquée. `docker compose config --quiet` accepte un jeton et refuse son
+  absence. Le guide de 53 pages comporte 11 captures chargées ; le contrôle de
+  mise en page ne trouve aucun débordement, et les pages modifiées ainsi que la
+  couverture ont été relues après rendu PDF.
+- **Limites observées :** le moteur Docker Desktop Linux était indisponible sur
+  ce poste : ni `docker compose build` ni `up` n'ont pu être validés en
+  exécution. Les anciennes lignes `cve_matches` sans identifiant de scan
+  restent conservées en SQLite, mais ne sont pas affichées comme avis actuels
+  avant un nouveau scan. Aucun réseau externe ni laboratoire Proxmox n'a été
+  sondé pour cette validation.
+- **Gardé / Corrigé / Rejeté :** conservé les observations historiques et les
+  périmètres déclarés côté serveur ; corrigé les états trompeurs, les écarts
+  entre l'API et l'interface, le démarrage Windows et les instructions devenues
+  inexactes.
+- **Validation personnelle :** contrôles techniques et visuels effectués ;
+  retour de l'utilisateur en attente.

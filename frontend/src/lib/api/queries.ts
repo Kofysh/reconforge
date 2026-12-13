@@ -56,11 +56,14 @@ export function overviewQuery() {
 	}));
 }
 
-/** Liste des scans, du plus récent au plus ancien. */
+/** Historique complet des scans, du plus récent au plus ancien. */
 export function scansQuery() {
 	return createQuery(() => ({
 		queryKey: keys.scans,
-		queryFn: async () => unwrap(await api.GET('/api/v1/scans'))
+		queryFn: () =>
+			fetchAllPages(async (page, per_page) =>
+				unwrap(await api.GET('/api/v1/scans', { params: { query: { page, per_page } } }))
+			)
 	}));
 }
 

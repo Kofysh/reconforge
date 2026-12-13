@@ -20,6 +20,10 @@
 	<Card title="Périmètres autorisés" description="Les seules cibles que ReconForge peut sonder">
 		{#if scopes.isPending}
 			<Skeleton class="h-20 w-full" />
+		{:else if scopes.isError}
+			<p class="text-danger text-sm" role="alert">
+				Impossible de charger les périmètres autorisés. Vérifiez la connexion au serveur.
+			</p>
 		{:else if (scopes.data ?? []).length === 0}
 			<EmptyState
 				icon={ShieldCheck}

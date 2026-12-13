@@ -50,6 +50,11 @@ une famille élargisse silencieusement l'autre.
 - Sur toute autre interface, un jeton devient **obligatoire** : le serveur
   refuse de démarrer sans lui. Un jeton vide ou fait d'espaces est traité comme
   absent.
+- Dès qu'un jeton est configuré, toutes les routes `/api/v1` le demandent, y
+  compris `/health`, même sur la boucle locale. L'interface permet de saisir
+  le jeton pour les requêtes REST, l'export CSV et le flux SSE. Il est conservé
+  dans `sessionStorage` pour l'onglet courant et peut être effacé avec le bouton
+  **Effacer le jeton**.
 - Le jeton est comparé **en temps constant**. L'opérateur `==` s'arrête au
   premier octet différent, ce qui laisse deviner un secret octet par octet en
   mesurant la durée. La comparaison retenue ne dépend que de la longueur, qui
@@ -69,10 +74,11 @@ invoqués, et la lecture du cache de voisinage se fait par lecture de fichier.
 Le risque d'injection de commandes n'est pas atténué : il est structurellement
 absent.
 
-Toutes les requêtes SQL sont paramétrées et vérifiées à la compilation contre le
-schéma réel. SQLx 0.9 refuse par ailleurs toute chaîne SQL construite
-dynamiquement, via un trait `SqlSafeStr` : une première version des accesseurs
-de `PRAGMA` interpolait le nom du réglage et a été rejetée par le compilateur.
+Toutes les requêtes SQL utilisent des paramètres pour les valeurs externes. La
+plupart sont vérifiées à la compilation contre le schéma réel par SQLx. Les
+requêtes d'agrégation des derniers états de ports emploient `query_as` avec un
+texte SQL constant et sont vérifiées par les tests d'intégration. Aucun champ
+reçu de l'API n'est concaténé dans une requête SQL.
 
 ## Erreurs
 
@@ -103,7 +109,8 @@ ce qui est visible dans le diff.
 - Taille de page plafonnée à 200 : sans cela, `per_page=1000000` épuiserait la
   mémoire depuis une simple requête `GET`.
 - Nombre d'adresses, de ports, de sondes et de scans simultanés tous bornés
-  côté serveur.
+  côté serveur. Un nouveau scan reçoit immédiatement HTTP 429 si tous les
+  créneaux sont occupés, sans tâche en attente ajoutée à la base.
 
 ## Export CSV et injection de formules
 
