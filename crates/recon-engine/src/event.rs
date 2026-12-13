@@ -7,7 +7,7 @@
 use std::net::IpAddr;
 use std::time::Duration;
 
-use recon_core::{Reachability, ServiceEvidence};
+use recon_core::{IcmpState, Reachability, ServiceEvidence};
 
 use crate::tls::CertificateInfo;
 
@@ -116,10 +116,41 @@ pub enum EngineEvent {
     HostObserved {
         /// Machine concernée.
         address: IpAddr,
-        /// Conclusion tirée du bilan.
+        /// Conclusion tirée du bilan, ICMP compris lorsqu'il a été sondé.
         reachability: Reachability,
         /// Décompte par état de port.
         tally: PortTally,
+        /// Sonde ICMP, absente lorsque le TCP avait déjà prouvé la présence.
+        icmp: Option<IcmpState>,
+    },
+
+    /// Système reconnu dans une bannière observée.
+    OsIdentified {
+        /// Machine concernée.
+        address: IpAddr,
+        /// Famille stable : `linux`, `windows`, `bsd` ou `appliance`.
+        family: String,
+        /// Nom lisible.
+        detail: String,
+    },
+
+    /// Avis du catalogue embarqué correspondant à une version observée.
+    ///
+    /// Ce n'est pas une procédure d'exploitation : l'identifiant, la gravité
+    /// et un résumé suffisent à l'opérateur pour décider d'une mise à jour.
+    CveMatched {
+        /// Machine concernée.
+        address: IpAddr,
+        /// Identifiant public.
+        cve_id: String,
+        /// Gravité stable.
+        severity: String,
+        /// Résumé, sans mode opératoire.
+        summary: String,
+        /// Logiciel observé.
+        product: String,
+        /// Version observée.
+        version: String,
     },
 
     /// Un nom d'hôte a été résolu.

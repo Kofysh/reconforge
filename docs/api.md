@@ -72,7 +72,10 @@ terminé renvoie un `409` : son état complet est disponible en REST, et ouvrir 
 flux vide n'aurait pas de sens.
 
 Les messages portent un champ `type` : `started`, `port_open`, `probe_failed`,
-`host_observed`, `progress`, `finished`.
+`host_observed`, `os_identified`, `cve_matched`, `progress`, `finished`, ainsi
+que les événements déjà persistés (`hostname_resolved`, `mac_resolved`,
+`certificate_observed`). `host_observed` peut porter `icmp` (`reply`,
+`no_reply`, `unavailable`) lorsque le TCP n'avait rien prouvé.
 
 Un client lent peut perdre des messages — la diffusion fait au mieux, la
 persistance reçoit tout. L'état complet reste interrogeable en REST.

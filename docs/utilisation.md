@@ -11,8 +11,8 @@ Cinq sections, accessibles depuis la barre latérale.
 
 **Overview** — compteurs issus des observations réellement collectées, derniers
 scans, ports ouverts les plus répandus. Un compteur à zéro signifie zéro, jamais
-« non mesuré » : « Services » vaut 0 parce que l'identification de services
-n'est pas implémentée, et la carte le dit.
+« non mesuré » : « Services » ne compte que les identifications lues dans une
+bannière. Une déduction d'après le numéro de port n'y entre pas.
 
 **Scans** — création, historique, recherche, filtre par état, progression en
 direct. Les périmètres autorisés sont proposés en un clic.
@@ -24,9 +24,11 @@ tant que le scan tourne.
 **Assets** — inventaire trié par adresse, avec tri et filtre. Les adresses sont
 classées numériquement : `.9` avant `.10`.
 
-**Asset Details** — identité, ports observés avec leur état et leur latence,
-historique. Les services déduits d'un numéro de port portent un badge
-`assumed` : rien sur cette page n'est une identification observée.
+**Asset Details** — identité, système nommé par une bannière, sonde ICMP
+lorsqu'elle a eu lieu, ports observés avec leur état et leur latence, avis du
+catalogue embarqué. Les services déduits d'un numéro de port portent un badge
+`supposé`. Un avis décrit l'impact d'une version lue : ce n'est pas un mode
+opératoire, et le catalogue est incomplet.
 
 **Network Map** — regroupement **logique** par périmètre autorisé. Un scan TCP
 connect ne révèle aucun lien entre machines ; aucun n'est dessiné.

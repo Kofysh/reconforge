@@ -1,0 +1,6 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE assets SET icmp_state = ? WHERE id = ?",
+  "describe": {"columns": [], "parameters": {"Right": 2}, "nullable": []},
+  "hash": "78c65680ca5941a3ea7d1e845ae9e7970373ea72dc58b977f04786261b55a867"
+}

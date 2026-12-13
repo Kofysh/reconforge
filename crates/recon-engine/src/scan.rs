@@ -5,7 +5,7 @@ use std::net::IpAddr;
 use std::sync::Arc;
 
 use futures::StreamExt;
-use recon_core::PortState;
+use recon_core::{IcmpState, OsHint, PortState, Reachability, ServiceSource};
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
@@ -14,6 +14,9 @@ use crate::event::{EngineEvent, PortTally, ScanOutcome};
 use crate::plan::ScanPlan;
 use crate::rate_limit::RateLimiter;
 use crate::tcp::{ProbeOutcome, ServiceProbe, probe_port};
+
+/// Sondes ICMP menées de front, après les ports, pour les machines muettes.
+const ICMP_CONCURRENCY: usize = 32;
 
 /// Résolutions DNS menées de front.
 ///
@@ -107,6 +110,10 @@ pub async fn run_scan(
         futures::stream::iter((0..ports.len()).map(move |index| (address, ports[index])))
     });
 
+    let mut os_hints: HashMap<IpAddr, OsHint> = HashMap::new();
+    let mut cve_matches: HashMap<IpAddr, Vec<NotedCve>> = HashMap::new();
+    let mut deferred: Vec<(IpAddr, PortTally)> = Vec::new();
+
     let mut probes = pairs
         .map(|(address, port)| {
             let cancel = cancel.clone();
@@ -179,6 +186,7 @@ pub async fn run_scan(
                 if plan_inspects_tls && recon_core::is_likely_tls(port) {
                     tls_candidates.push((address, port));
                 }
+                note_identity(&services, &mut os_hints, &mut cve_matches, address);
                 emit!(EngineEvent::PortOpen {
                     address,
                     port,
@@ -192,15 +200,25 @@ pub async fn run_scan(
         }
 
         if let Some(tally) = completed {
-            let reachability = tally.reachability();
-            if reachability == recon_core::Reachability::Responsive {
-                responsive.push(address);
+            // Les machines muettes en TCP sont sondées en ICMP ensuite : leur
+            // bilan attend cette réponse, pour ne pas les publier deux fois.
+            if tally.reachability() == Reachability::Unresponsive {
+                deferred.push((address, tally));
+            } else {
+                if tally.reachability() == Reachability::Responsive {
+                    responsive.push(address);
+                }
+                for event in host_events(
+                    address,
+                    tally.reachability(),
+                    tally,
+                    None,
+                    os_hints.get(&address),
+                    cve_matches.get(&address).map(Vec::as_slice).unwrap_or(&[]),
+                ) {
+                    emit!(event);
+                }
             }
-            emit!(EngineEvent::HostObserved {
-                address,
-                reachability,
-                tally,
-            });
         }
 
         if done.is_multiple_of(progress_step) {
@@ -212,8 +230,9 @@ pub async fn run_scan(
     }
 
     // Inspection TLS, après les sondes et seulement sur les ports ouverts qui
-    // s'y prêtent. C'est la seule étape du moteur qui émet quoi que ce soit :
-    // une négociation TLS exige que le client parle en premier.
+    // s'y prêtent. Une négociation TLS exige que le client parle en premier ;
+    // elle reste désactivée par défaut. L'ICMP, plus bas, n'est émis que pour
+    // les machines que le TCP n'a pas prouvées.
     if !cancelled && plan.inspect_tls() && !tls_candidates.is_empty() {
         let timeout = plan.connect_timeout();
         let mut inspections = futures::stream::iter(tls_candidates)
@@ -236,15 +255,40 @@ pub async fn run_scan(
         }
     }
 
-    // Cache de voisinage : lu une seule fois, après les sondes. Le noyau l'a
-    // rempli en contactant les machines ; aucun paquet n'est émis ici.
+    // ICMP seulement pour les machines dont aucun port n'a répondu. Une
+    // réponse les fait passer à `responsive` ; un silence reste un silence.
+    if !cancelled && !deferred.is_empty() {
+        let timeout = plan.connect_timeout();
+        let mut echoes = futures::stream::iter(deferred)
+            .map(|(address, tally)| async move {
+                let icmp = crate::icmp::echo(address, timeout).await;
+                (address, tally, icmp)
+            })
+            .buffer_unordered(ICMP_CONCURRENCY);
+        while let Some((address, tally, icmp)) = echoes.next().await {
+            let reachability = if icmp == IcmpState::Reply {
+                responsive.push(address);
+                Reachability::Responsive
+            } else {
+                tally.reachability()
+            };
+            for event in host_events(address, reachability, tally, Some(icmp), None, &[]) {
+                emit!(event);
+            }
+        }
+    }
+
+    // Adresses MAC. Le cache Linux a été rempli par le noyau en contactant
+    // les machines. Sur Windows, `SendARP` interroge le segment local pour
+    // celles que le cache ne connaît pas. Au-delà d'un routeur, rien n'est
+    // inventé.
     if !cancelled && plan.read_mac_addresses() && !responsive.is_empty() {
         let cache = crate::neighbour::read_cache();
         for address in &responsive {
-            if let Some(mac) = cache.get(address) {
+            if let Some(mac) = crate::neighbour::mac_for(*address, &cache) {
                 emit!(EngineEvent::MacResolved {
                     address: *address,
-                    mac: mac.clone(),
+                    mac,
                 });
             }
         }
@@ -289,4 +333,94 @@ pub async fn run_scan(
     tracing::info!(?outcome, done, total = total_probes, "scan terminé");
     emit!(EngineEvent::Finished { outcome });
     outcome
+}
+
+/// Retient le système et les avis lus dans les bannières d'une machine.
+///
+/// Seules les preuves observées comptent. Une déduction d'après le port n'a
+/// ni texte de distribution fiable, ni version à rapprocher d'un avis.
+/// Avis retenu pour une machine, avec le logiciel qui l'a déclenché.
+struct NotedCve {
+    id: &'static str,
+    severity: &'static str,
+    summary: &'static str,
+    product: String,
+    version: String,
+}
+
+fn note_identity(
+    services: &[recon_core::ServiceEvidence],
+    os_hints: &mut HashMap<IpAddr, OsHint>,
+    cve_matches: &mut HashMap<IpAddr, Vec<NotedCve>>,
+    address: IpAddr,
+) {
+    for evidence in services {
+        if evidence.source == ServiceSource::PortGuess {
+            continue;
+        }
+        let observed = evidence
+            .raw_excerpt
+            .as_deref()
+            .and_then(recon_core::hint_from_text)
+            .or_else(|| {
+                evidence
+                    .product
+                    .as_deref()
+                    .and_then(recon_core::hint_from_text)
+            });
+        if let Some(hint) = observed {
+            os_hints.entry(address).or_insert(hint);
+        }
+        if let (Some(product), Some(version)) = (&evidence.product, &evidence.version) {
+            let found = recon_core::correlate(product, version);
+            let slot = cve_matches.entry(address).or_default();
+            for cve in found {
+                if slot.iter().any(|existing| existing.id == cve.id) {
+                    continue;
+                }
+                slot.push(NotedCve {
+                    id: cve.id,
+                    severity: cve.severity,
+                    summary: cve.summary,
+                    product: product.clone(),
+                    version: version.clone(),
+                });
+            }
+        }
+    }
+}
+
+/// Bilan d'une machine, suivi de ce que ses bannières ont permis d'établir.
+fn host_events(
+    address: IpAddr,
+    reachability: Reachability,
+    tally: PortTally,
+    icmp: Option<IcmpState>,
+    os: Option<&OsHint>,
+    cves: &[NotedCve],
+) -> Vec<EngineEvent> {
+    let mut events = vec![EngineEvent::HostObserved {
+        address,
+        reachability,
+        tally,
+        icmp,
+    }];
+    if let Some(os) = os {
+        events.push(EngineEvent::OsIdentified {
+            address,
+            family: os.family.to_owned(),
+            detail: os.detail.to_owned(),
+        });
+    }
+    for cve in cves {
+        events.push(EngineEvent::CveMatched {
+            address,
+            cve_id: cve.id.to_owned(),
+            severity: cve.severity.to_owned(),
+            summary: cve.summary.to_owned(),
+            product: cve.product.clone(),
+            version: cve.version.clone(),
+        });
+    }
+    events
 }

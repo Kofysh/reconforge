@@ -1,0 +1,17 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT m.asset_id AS \"asset_id!: i64\", m.cve_id, m.severity, m.summary,\n                  m.product, m.version\n             FROM cve_matches m\n             INNER JOIN (\n                 SELECT id FROM assets ORDER BY ip_key LIMIT ? OFFSET ?\n             ) page ON page.id = m.asset_id\n            ORDER BY m.cve_id",
+  "describe": {
+    "columns": [
+      {"name": "asset_id!: i64", "ordinal": 0, "type_info": "Integer", "origin": {"Table": {"table": "cve_matches", "name": "asset_id"}}},
+      {"name": "cve_id", "ordinal": 1, "type_info": "Text", "origin": {"Table": {"table": "cve_matches", "name": "cve_id"}}},
+      {"name": "severity", "ordinal": 2, "type_info": "Text", "origin": {"Table": {"table": "cve_matches", "name": "severity"}}},
+      {"name": "summary", "ordinal": 3, "type_info": "Text", "origin": {"Table": {"table": "cve_matches", "name": "summary"}}},
+      {"name": "product", "ordinal": 4, "type_info": "Text", "origin": {"Table": {"table": "cve_matches", "name": "product"}}},
+      {"name": "version", "ordinal": 5, "type_info": "Text", "origin": {"Table": {"table": "cve_matches", "name": "version"}}}
+    ],
+    "parameters": {"Right": 2},
+    "nullable": [false, false, false, false, false, false]
+  },
+  "hash": "d518bfa3aacbd13a7b57cfe998f636c2cc82164c1611cd3b4f344fd0b9962bee"
+}

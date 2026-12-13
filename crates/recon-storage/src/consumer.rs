@@ -106,6 +106,7 @@ pub async fn persist_scan(
                 address,
                 reachability,
                 tally,
+                icmp,
             } => {
                 let ports = pending.remove(&address).unwrap_or_default();
                 let mut tx = pool.begin().await?;
@@ -125,6 +126,9 @@ pub async fn persist_scan(
                     },
                 )
                 .await?;
+                if let Some(icmp) = icmp {
+                    assets::set_icmp(&mut tx, asset_id, icmp.as_str()).await?;
+                }
                 for port in &ports {
                     let observation_id = assets::record_port(
                         &mut tx,
@@ -175,6 +179,34 @@ pub async fn persist_scan(
                     )
                     .await?;
                 }
+                tx.commit().await?;
+            }
+
+            EngineEvent::OsIdentified {
+                address,
+                family,
+                detail,
+            } => {
+                let mut tx = pool.begin().await?;
+                let asset_id = assets::upsert(&mut tx, address, subnet).await?;
+                assets::set_os(&mut tx, asset_id, &family, &detail).await?;
+                tx.commit().await?;
+            }
+
+            EngineEvent::CveMatched {
+                address,
+                cve_id,
+                severity,
+                summary,
+                product,
+                version,
+            } => {
+                let mut tx = pool.begin().await?;
+                let asset_id = assets::upsert(&mut tx, address, subnet).await?;
+                assets::record_cve(
+                    &mut tx, asset_id, &product, &version, &cve_id, &severity, &summary,
+                )
+                .await?;
                 tx.commit().await?;
             }
 

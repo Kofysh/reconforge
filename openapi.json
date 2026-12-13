@@ -4,7 +4,8 @@
     "title": "API ReconForge",
     "description": "Plateforme de reconnaissance réseau offensive",
     "license": {
-      "name": ""
+      "name": "MIT OR Apache-2.0",
+      "identifier": "MIT OR Apache-2.0"
     },
     "version": "0.1.0"
   },
@@ -452,12 +453,20 @@
           "address",
           "first_seen_at",
           "last_seen_at",
-          "open_ports"
+          "open_ports",
+          "cves"
         ],
         "properties": {
           "address": {
             "type": "string",
             "description": "Adresse."
+          },
+          "cves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CveView"
+            },
+            "description": "Avis du catalogue embarqué pour les versions observées.\n\nCatalogue incomplet. Une correspondance n'est pas un mode opératoire,\net une absence n'est pas un blanc-seing."
           },
           "first_seen_at": {
             "type": "string",
@@ -469,6 +478,13 @@
               "null"
             ],
             "description": "Nom d'hôte, si résolu."
+          },
+          "icmp_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Dernière sonde ICMP : `reply`, `no_reply` ou `unavailable`."
           },
           "id": {
             "type": "integer",
@@ -490,6 +506,27 @@
             "type": "integer",
             "format": "int64",
             "description": "Ports actuellement ouverts."
+          },
+          "os_confidence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Confiance de l'identification. `observed` lorsqu'elle existe."
+          },
+          "os_detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nom lisible du système."
+          },
+          "os_family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Famille de système, si une bannière l'a nommée."
           },
           "subnet": {
             "type": [
@@ -670,6 +707,39 @@
           "target": {
             "type": "string",
             "description": "Cible, en notation CIDR. Une adresse nue vaut `/32`."
+          }
+        }
+      },
+      "CveView": {
+        "type": "object",
+        "description": "Avis public rattaché à un actif.",
+        "required": [
+          "cve_id",
+          "severity",
+          "summary",
+          "product",
+          "version"
+        ],
+        "properties": {
+          "cve_id": {
+            "type": "string",
+            "description": "Identifiant, par exemple `CVE-2024-6387`."
+          },
+          "product": {
+            "type": "string",
+            "description": "Logiciel observé."
+          },
+          "severity": {
+            "type": "string",
+            "description": "Gravité : `critical`, `high`, `medium` ou `low`."
+          },
+          "summary": {
+            "type": "string",
+            "description": "Résumé, sans mode opératoire."
+          },
+          "version": {
+            "type": "string",
+            "description": "Version observée."
           }
         }
       },
@@ -1018,6 +1088,13 @@
                 "description": "Ports sans réponse.",
                 "minimum": 0
               },
+              "icmp": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Sonde ICMP, absente si le TCP avait déjà répondu."
+              },
               "open": {
                 "type": "integer",
                 "format": "int32",
@@ -1039,6 +1116,71 @@
                 "format": "int32",
                 "description": "Sondes injoignables.",
                 "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Système reconnu dans une bannière.",
+            "required": [
+              "address",
+              "family",
+              "detail",
+              "type"
+            ],
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "Machine concernée."
+              },
+              "detail": {
+                "type": "string",
+                "description": "Nom lisible."
+              },
+              "family": {
+                "type": "string",
+                "description": "Famille stable."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "os_identified"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Avis du catalogue correspondant à une version observée.",
+            "required": [
+              "address",
+              "cve_id",
+              "severity",
+              "summary",
+              "type"
+            ],
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "Machine concernée."
+              },
+              "cve_id": {
+                "type": "string",
+                "description": "Identifiant public."
+              },
+              "severity": {
+                "type": "string",
+                "description": "Gravité."
+              },
+              "summary": {
+                "type": "string",
+                "description": "Résumé, sans mode opératoire."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "cve_matched"
+                ]
               }
             }
           },

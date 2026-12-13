@@ -6,7 +6,7 @@
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import StateBadge from '#lib/components/ui/StateBadge.svelte';
 	import { formatLatency, formatTimestamp } from '#lib/utils/format';
-	import { confidenceLabel } from '#lib/utils/labels';
+	import { confidenceLabel, osFamilyLabel, severityLabel } from '#lib/utils/labels';
 	import DoorOpen from '@lucide/svelte/icons/door-open';
 
 	const assetId = $derived(Number(page.params.id ?? '0'));
@@ -23,6 +23,13 @@
 	 */
 	function describe(service: { name: string; product?: string | null; version?: string | null }) {
 		return [service.name, service.product, service.version].filter(Boolean).join(' ');
+	}
+
+	/** Couleur d'une gravité. Critique et élevée se distinguent du reste. */
+	function severityClass(severity: string): string {
+		if (severity === 'critical' || severity === 'high') return 'bg-danger-bg text-danger';
+		if (severity === 'medium') return 'bg-state-filtered-bg text-state-filtered';
+		return 'bg-surface-overlay text-content-muted';
 	}
 </script>
 
@@ -48,6 +55,43 @@
 					<dd class="text-xs">{asset.hostname ?? '—'}</dd>
 					<dt class="text-content-secondary">MAC</dt>
 					<dd class="font-mono text-xs">{asset.mac ?? '—'}</dd>
+					<dt class="text-content-secondary">Système</dt>
+					<dd class="text-xs">
+						{#if asset.os_detail}
+							<span>{asset.os_detail}</span>
+							{#if asset.os_family}
+								<span class="text-content-muted"> ({osFamilyLabel(asset.os_family)})</span>
+							{/if}
+							{#if asset.os_confidence}
+								<span
+									class="bg-state-open-bg text-state-open ml-1 rounded px-1 py-0.5 text-[10px]"
+									title="Lu dans une bannière ou un certificat. Aucune empreinte de pile TCP."
+								>
+									{confidenceLabel(asset.os_confidence)}
+								</span>
+							{/if}
+						{:else}
+							<span
+								class="text-content-muted"
+								title="Aucune bannière n'a nommé un système. Un numéro de port ne suffit pas."
+							>
+								—
+							</span>
+						{/if}
+					</dd>
+					<dt class="text-content-secondary">ICMP</dt>
+					<dd class="text-xs">
+						{#if asset.icmp_state}
+							<StateBadge state={asset.icmp_state} />
+						{:else}
+							<span
+								class="text-content-muted"
+								title="Le TCP avait déjà répondu : aucune sonde ICMP n'a été émise."
+							>
+								—
+							</span>
+						{/if}
+					</dd>
 					<dt class="text-content-secondary">Périmètre</dt>
 					<dd class="font-mono text-xs">{asset.subnet ?? '—'}</dd>
 					<dt class="text-content-secondary">Première observation</dt>
@@ -163,5 +207,34 @@
 				{/if}
 			</Card>
 		</div>
+
+		<Card
+			title="Avis du catalogue"
+			description="Correspondances entre une version lue et un catalogue embarqué, volontairement incomplet. Un avis décrit l'impact, pas un mode opératoire. L'absence d'avis ne signifie pas que le logiciel est sain."
+		>
+			{#if asset.cves.length === 0}
+				<p class="text-content-muted text-sm">
+					Aucun avis pour les versions observées sur cette machine.
+				</p>
+			{:else}
+				<ul class="flex flex-col gap-3">
+					{#each asset.cves as cve (`${cve.cve_id}-${cve.product}-${cve.version}`)}
+						<li class="border-border-subtle rounded-md border p-3">
+							<div class="flex flex-wrap items-center gap-2">
+								<span class="font-mono text-xs">{cve.cve_id}</span>
+								<span class="rounded px-1 py-0.5 text-[10px] {severityClass(cve.severity)}">
+									{severityLabel(cve.severity)}
+								</span>
+								<span class="text-content-secondary font-mono text-xs">
+									{cve.product}
+									{cve.version}
+								</span>
+							</div>
+							<p class="text-content-secondary mt-2 text-xs">{cve.summary}</p>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</Card>
 	{/if}
 </div>

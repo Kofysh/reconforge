@@ -26,17 +26,21 @@
 // forcer la propagation d'erreur y masquerait l'intention.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
+pub mod cve;
 pub mod model;
 pub mod net;
+pub mod os_hint;
 pub mod oui;
 pub mod port;
 pub mod scope;
 pub mod service;
 
+pub use cve::{CveMatch, correlate};
 pub use model::{
-    PortState, Reachability, ScanState, ServiceConfidence, ServiceSource, UnknownVariant,
+    IcmpState, PortState, Reachability, ScanState, ServiceConfidence, ServiceSource, UnknownVariant,
 };
 pub use net::{CidrError, IpCidr};
+pub use os_hint::{OsHint, hint_from_text};
 pub use oui::{vendor_for_mac, vendor_for_oui};
 pub use port::{PortSpec, PortSpecError};
 pub use scope::{AuthorizedScope, ScopeError, ScopePolicy};

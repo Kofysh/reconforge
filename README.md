@@ -29,6 +29,9 @@ Projet académique (OTERIA Cyber School, B2 2026/2027). **L'outil est fonctionne
 | Moteur : scan TCP connect, concurrence bornée, annulation | Terminé |
 | Identification de services par lecture passive de bannières | Terminé |
 | Adresses MAC et identification des constructeurs | Terminé |
+| Sonde ICMP pour les machines muettes en TCP | Terminé |
+| Système d'exploitation lu dans les bannières | Terminé |
+| Avis CVE sur un catalogue embarqué, incomplet | Terminé |
 | Inspection des certificats TLS (désactivée par défaut) | Terminé |
 | Comparaison de scans et détection des changements | Terminé |
 | Export CSV de l'inventaire | Terminé |

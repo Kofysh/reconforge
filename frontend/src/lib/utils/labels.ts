@@ -20,7 +20,12 @@ const stateLabels: Record<string, string> = {
 	running: 'En cours',
 	completed: 'Terminé',
 	failed: 'Échec',
-	cancelled: 'Annulé'
+	cancelled: 'Annulé',
+	// Sonde ICMP, distincte du bilan TCP. « Indisponible » signifie que le
+	// système a refusé d'émettre la sonde, pas que la machine se tait.
+	reply: 'Réponse',
+	no_reply: 'Pas de réponse',
+	unavailable: 'Indisponible'
 };
 
 /** Degré de confiance d'une identification de service. */
@@ -37,4 +42,30 @@ export function stateLabel(state: string): string {
 /** Libellé d'un degré de confiance ; un code inconnu est affiché tel quel. */
 export function confidenceLabel(confidence: string): string {
 	return confidenceLabels[confidence] ?? confidence;
+}
+
+/** Familles de système reconnues dans une bannière. */
+const osFamilyLabels: Record<string, string> = {
+	linux: 'Linux',
+	windows: 'Windows',
+	bsd: 'BSD',
+	appliance: 'Équipement'
+};
+
+/** Libellé d'une famille de système ; un code inconnu est affiché tel quel. */
+export function osFamilyLabel(family: string): string {
+	return osFamilyLabels[family] ?? family;
+}
+
+/** Gravités du catalogue embarqué. */
+const severityLabels: Record<string, string> = {
+	critical: 'Critique',
+	high: 'Élevée',
+	medium: 'Moyenne',
+	low: 'Faible'
+};
+
+/** Libellé d'une gravité ; un code inconnu est affiché tel quel. */
+export function severityLabel(severity: string): string {
+	return severityLabels[severity] ?? severity;
 }

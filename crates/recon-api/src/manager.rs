@@ -89,6 +89,28 @@ pub enum ScanUpdate {
         filtered: u32,
         /// Sondes injoignables.
         unreachable: u32,
+        /// Sonde ICMP, absente si le TCP avait déjà répondu.
+        icmp: Option<String>,
+    },
+    /// Système reconnu dans une bannière.
+    OsIdentified {
+        /// Machine concernée.
+        address: String,
+        /// Famille stable.
+        family: String,
+        /// Nom lisible.
+        detail: String,
+    },
+    /// Avis du catalogue correspondant à une version observée.
+    CveMatched {
+        /// Machine concernée.
+        address: String,
+        /// Identifiant public.
+        cve_id: String,
+        /// Gravité.
+        severity: String,
+        /// Résumé, sans mode opératoire.
+        summary: String,
     },
     /// Un nom d'hôte a été résolu.
     HostnameResolved {
@@ -177,6 +199,7 @@ impl ScanUpdate {
                 address,
                 reachability,
                 tally,
+                icmp,
             } => Self::HostObserved {
                 address: address.to_string(),
                 reachability: reachability.as_str().to_owned(),
@@ -184,6 +207,28 @@ impl ScanUpdate {
                 closed: tally.closed,
                 filtered: tally.filtered,
                 unreachable: tally.unreachable,
+                icmp: icmp.map(recon_core::IcmpState::as_str).map(str::to_owned),
+            },
+            EngineEvent::OsIdentified {
+                address,
+                family,
+                detail,
+            } => Self::OsIdentified {
+                address: address.to_string(),
+                family: family.clone(),
+                detail: detail.clone(),
+            },
+            EngineEvent::CveMatched {
+                address,
+                cve_id,
+                severity,
+                summary,
+                ..
+            } => Self::CveMatched {
+                address: address.to_string(),
+                cve_id: cve_id.clone(),
+                severity: severity.clone(),
+                summary: summary.clone(),
             },
             EngineEvent::HostnameResolved { address, hostname } => Self::HostnameResolved {
                 address: address.to_string(),

@@ -74,6 +74,71 @@ fn parse_cache(contents: &str) -> HashMap<IpAddr, String> {
         .collect()
 }
 
+/// Cherche l'adresse MAC d'une machine déjà contactée.
+///
+/// Sur Linux, le cache de voisinage a été rempli par le noyau en joignant la
+/// machine (TCP ou ICMP) : on le lit, sans émettre de trame soi-même. Sur
+/// Windows, `SendARP` demande au système la correspondance du segment local.
+/// Au-delà d'un routeur, les deux chemins échouent : seule l'adresse du
+/// routeur serait visible, et on ne la rapporte pas à la place de la cible.
+pub(crate) fn mac_for(address: IpAddr, cache: &HashMap<IpAddr, String>) -> Option<String> {
+    if let Some(mac) = cache.get(&address) {
+        return Some(mac.clone());
+    }
+    match address {
+        IpAddr::V4(address) => mac_via_system(address),
+        IpAddr::V6(_) => None,
+    }
+}
+
+#[cfg(not(windows))]
+fn mac_via_system(_address: std::net::Ipv4Addr) -> Option<String> {
+    None
+}
+
+#[cfg(windows)]
+fn mac_via_system(address: std::net::Ipv4Addr) -> Option<String> {
+    // Même justification que pour ICMP : `SendARP` n'a pas d'équivalent sûr.
+    #[allow(unsafe_code)]
+    unsafe {
+        send_arp(address)
+    }
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+#[link(name = "iphlpapi")]
+unsafe extern "system" {
+    fn SendARP(dest_ip: u32, src_ip: u32, mac_addr: *mut u8, phy_addr_len: *mut u32) -> u32;
+}
+
+/// # Safety
+///
+/// `SendARP` écrit au plus `phy_addr_len` octets dans `mac`. On lui fournit
+/// six octets et cette longueur. L'adresse source `0` laisse le système
+/// choisir l'interface. Un code de retour non nul signifie l'absence de
+/// correspondance, pas un tampon invalide.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+unsafe fn send_arp(address: std::net::Ipv4Addr) -> Option<String> {
+    let mut mac = [0_u8; 6];
+    let mut length = 6_u32;
+    let destination = u32::from_ne_bytes(address.octets());
+    let status = unsafe { SendARP(destination, 0, mac.as_mut_ptr(), &raw mut length) };
+    if status != 0 || length < 6 {
+        return None;
+    }
+    Some(format_mac(&mac))
+}
+
+#[cfg(windows)]
+fn format_mac(mac: &[u8; 6]) -> String {
+    format!(
+        "{:02x}:{:02x}:{:02x}:{:02x}:{:02x}:{:02x}",
+        mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]
+    )
+}
+
 /// Vérifie qu'une chaîne a bien la forme d'une adresse MAC.
 fn is_plausible_mac(candidate: &str) -> bool {
     let groups: Vec<&str> = candidate.split(':').collect();

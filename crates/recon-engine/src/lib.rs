@@ -1,10 +1,10 @@
 //! Moteur natif de reconnaissance réseau.
 //!
 //! Le moteur découvre les machines et sonde les ports TCP à l'aide de sockets
-//! asynchrones ordinaires. Il n'exige aucun privilège élevé et ne lance aucun
-//! processus externe : `nmap`, `ping` et `arp` ne sont jamais invoqués. Le
-//! risque d'injection de commandes n'est donc pas atténué ici, il est
-//! structurellement absent.
+//! asynchrones ordinaires. Il ne lance aucun processus externe : `nmap`,
+//! `ping` et `arp` ne sont jamais invoqués. Les sondes ICMP et les lectures
+//! d'adresse MAC passent par les API du système, dans le périmètre déjà
+//! autorisé. Le risque d'injection de commandes est structurellement absent.
 //!
 //! # Indépendance vis-à-vis du stockage
 //!
@@ -66,6 +66,7 @@
 mod banner;
 mod dns;
 pub mod event;
+mod icmp;
 mod neighbour;
 pub mod plan;
 mod rate_limit;

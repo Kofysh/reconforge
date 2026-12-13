@@ -14,13 +14,28 @@ que seuls l'autorisation, la planification, la persistance et le tri ont pu
 `::/0` n'ouvre pas l'IPv4, et réciproquement. Chaque famille doit être déclarée
 explicitement.
 
-**Découverte par sondes TCP.** Une machine allumée mais n'écoutant sur aucun des
-ports sondés est signalée *sans réponse*, jamais *éteinte*. Sans privilège, ni
-ARP ni ICMP ne sont disponibles.
+**Découverte par sondes TCP, puis ICMP si le TCP est muet.** Une machine
+allumée mais n'écoutant sur aucun des ports sondés reçoit une sonde Echo. Une
+réponse la fait passer à *répond*. Une absence de réponse la laisse *sans
+réponse*, jamais *éteinte*. Si le système refuse la sonde, l'état est
+*indisponible* : ce n'est pas un silence de la cible. Sous Windows, l'Echo
+IPv6 n'est pas émis. Une machine déjà prouvée par un port ouvert ou fermé n'est
+pas sondée en ICMP.
 
-**Adresses MAC rarement disponibles.** Elles sont lues dans le cache de
-voisinage du noyau, donc seulement pour les machines du même segment de niveau 2
-que le scanner. Dans les faits, le champ est le plus souvent vide.
+**Adresses MAC rarement disponibles.** Sur Linux, elles sont lues dans le cache
+de voisinage du noyau. Sous Windows, `SendARP` interroge le segment local
+lorsqu'il n'y figure pas encore. Au-delà d'un routeur, les deux chemins
+échouent. Dans les faits, le champ est le plus souvent vide.
+
+**Système d'exploitation lu, pas deviné.** Seul un texte envoyé par la machine
+(bannière, certificat) peut nommer un système. Une empreinte de pile TCP
+exigerait des sockets bruts. OpenSSH sans nom de distribution ne produit rien,
+et un numéro de port ne produit rien non plus.
+
+**Catalogue CVE incomplet et figé.** Il ne couvre que quelques versions
+observées, embarquées pour fonctionner sans Internet. Une correspondance
+décrit l'impact public, pas un mode opératoire. Une absence n'est pas un
+blanc-seing.
 
 **Identification de services limitée aux protocoles bavards.** Seuls les
 services qui parlent en premier — SSH, SMTP, FTP, POP3, IMAP, MySQL — sont
@@ -35,13 +50,15 @@ enregistrement PTR, que la plupart des réseaux de laboratoire ne publient pas.
 **Registre OUI partiel.** Un constructeur non identifié ne signifie pas qu'il
 est inconnu, seulement qu'il n'est pas dans la table embarquée.
 
-**Inspection TLS non passive.** C'est la seule étape qui émet quelque chose,
-et elle est désactivée par défaut pour cette raison.
+**Quelques étapes émettent.** Le TCP connect achève une poignée de main. L'ICMP
+Echo n'est envoyé que si le TCP n'a rien prouvé. Sous Windows, `SendARP` peut
+émettre une requête sur le segment local. L'inspection TLS envoie un
+`ClientHello` et reste désactivée par défaut. Aucune de ces étapes ne forge
+de paquet hors des API du système.
 
-**Pas de découverte ICMP ni ARP active, pas d'identification de système
-d'exploitation, pas de corrélation CVE.** Les raisons de chacun de ces choix
-sont détaillées dans [moteur-reseau.md](moteur-reseau.md) ; aucune n'est un
-oubli.
+**Pas de trame ARP forgée, pas d'empreinte TCP brute.** La résolution matérielle
+passe par le système, et seulement sur le segment local. Le détail est dans
+[moteur-reseau.md](moteur-reseau.md).
 
 **Scan visible.** Le TCP Connect achève la poignée de main et apparaît dans les
 journaux de la cible. C'est un choix, pas un défaut.

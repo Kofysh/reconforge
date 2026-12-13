@@ -165,16 +165,20 @@ L'absence de nom est un résultat normal, pas une erreur.
 
 ## Adresses MAC
 
-Lues dans le cache de voisinage du noyau — `/proc/net/arp` — et non par une
-requête ARP, qui exigerait `CAP_NET_RAW`. Le noyau a déjà rempli ce cache en
-contactant les machines : le lire n'émet aucun paquet et n'exige aucun
+Sur Linux, lues dans le cache de voisinage du noyau — `/proc/net/arp` — et non
+par une trame forgée, qui exigerait `CAP_NET_RAW`. Le noyau a déjà rempli ce
+cache en contactant les machines : le lire n'émet aucun paquet et n'exige aucun
 privilège.
 
+Sous Windows, si l'adresse n'est pas déjà connue, `SendARP` demande au système
+la correspondance IPv4 du segment local. Ce n'est pas un socket brut, et
+l'appel échoue dès que la cible n'est pas sur le lien.
+
 Conséquences, toutes documentées : seules les machines du **même segment de
-niveau 2** y figurent, seules les machines **récemment contactées** y
-subsistent, et le fichier ne couvre qu'IPv4. Dans les faits, l'adresse MAC est
-le plus souvent absente, et son absence n'est jamais rapportée comme une
-erreur.
+niveau 2** peuvent répondre, seules les machines **déjà contactées ou
+joignables sur le lien** y figurent, et IPv6 n'est pas couvert. Dans les faits,
+l'adresse MAC est le plus souvent absente, et son absence n'est jamais
+rapportée comme une erreur.
 
 Le constructeur est déduit des trois premiers octets, via un sous-ensemble du
 registre OUI de l'IEEE. Le registre complet compte plus de trente mille entrées
@@ -182,16 +186,15 @@ et pèse plusieurs mégaoctets : l'embarquer gonflerait l'exécutable, le
 télécharger exigerait un accès réseau à la compilation. Un préfixe absent n'est
 donc pas identifié, et l'adresse reste affichée telle quelle.
 
-## Certificats TLS — la seule exception à la passivité
+## Certificats TLS
 
-Partout ailleurs, ReconForge se contente d'écouter. **L'inspection TLS fait
-exception, et ce n'est pas un choix** : une négociation TLS exige par nature
-que le client parle en premier. L'activer, c'est accepter d'émettre un
-`ClientHello` vers les ports concernés.
+La lecture de bannière se contente d'écouter. **L'inspection TLS parle en
+premier**, et ce n'est pas un choix : une négociation exige un `ClientHello`.
+L'activer, c'est accepter d'émettre vers les ports concernés.
 
-Elle est donc **désactivée par défaut**, pour que le comportement par défaut
-reste strictement passif, et la documentation le dit plutôt que de laisser
-croire que ReconForge reste muet en toutes circonstances.
+Elle est donc **désactivée par défaut**. Le scan par défaut reste un TCP
+connect, plus une sonde ICMP lorsque aucun port n'a prouvé la présence de la
+machine. Il n'envoie pas de `ClientHello`.
 
 Le vérificateur de certificats accepte tout : auto-signé, expiré, nom
 incorrect. C'est voulu. Le but est d'**observer** ce que la cible présente, pas
@@ -218,26 +221,44 @@ Seules les identifications **observées** sont comparées : un changement de
 déduction d'après le port n'aurait aucun sens, la table des services usuels ne
 variant pas d'un scan à l'autre.
 
-## Ce qui n'est pas implémenté, et pourquoi
+## ICMP, système d'exploitation, avis publics
 
-**Découverte ICMP.** Un socket `SOCK_DGRAM` avec `IPPROTO_ICMP` permettrait de
-sonder sans privilège, mais seulement si `net.ipv4.ping_group_range` inclut le
-groupe du processus. Il est désactivé sur l'environnement de développement, où
-la fonctionnalité ne pourrait donc être testée d'aucune façon. Livrer du code
-réseau non testé serait pire que de ne pas le livrer.
+**ICMP.** Une seconde passe ne concerne que les machines dont le bilan TCP est
+*sans réponse* : aucun port ouvert, fermé ou injoignable. Une réponse Echo les
+fait passer à *répond*, sans modifier le décompte des ports. Une absence de
+réponse ne prouve pas qu'elles sont éteintes. Si le système refuse la sonde,
+l'état est *indisponible*.
 
-**Découverte ARP active.** Exige `CAP_NET_RAW`, que ReconForge se refuse à
-demander. La lecture du cache de voisinage couvre le même besoin sans
-privilège, au prix d'une portée moindre.
+Sous Linux, la sonde est un socket `SOCK_DGRAM` / `IPPROTO_ICMP`, qui exige que
+`net.ipv4.ping_group_range` inclue le groupe du processus. Sous Windows, IPv4
+passe par `IcmpSendEcho`. L'Echo IPv6 n'y est pas émis et reste *indisponible*.
+Aucun processus `ping` n'est lancé.
 
-**Identification du système d'exploitation.** Les méthodes sérieuses reposent
-sur des particularités de la pile TCP — TTL initial, taille de fenêtre, options
-— qui ne sont observables qu'avec des sockets bruts. Depuis un socket TCP
-ordinaire, on ne peut que deviner, et ReconForge ne devine pas.
+**Système d'exploitation.** ReconForge ne lit pas le TTL, la fenêtre ni les
+options TCP : cela exigerait des sockets bruts, et le reste serait une
+devinette. Le seul signal admis est un texte que la machine a envoyé —
+bannière ou certificat. « Ubuntu » l'emporte sur « Linux ». OpenSSH sans nom de
+distribution ne produit rien : il tourne partout. Un numéro de port ne nomme
+jamais un système.
 
-**Corrélation CVE.** Exigerait une source de données externe : le flux NVD pèse
-plusieurs centaines de mégaoctets et doit être tenu à jour. L'embarquer figerait
-l'information, et la télécharger supposerait un accès Internet depuis un réseau
-isolé par construction. L'identification de version produite par la lecture de
-bannières est en revanche la donnée d'entrée exacte d'un tel rapprochement, à
-faire avec un outil dédié.
+**Avis publics.** Un catalogue court est embarqué, pour qu'un réseau isolé
+puisse s'en servir sans télécharger le flux NVD. Il est incomplet et figé. Il
+n'est consulté que pour un produit et une version **lus**, jamais pour une
+déduction d'après le port. Les textes décrivent l'impact — par exemple
+OpenSSH 8.5p1 inclus à 9.8p1 exclu pour CVE-2024-6387, ou vsftpd 2.3.4 pour
+CVE-2011-2523. Ils ne décrivent pas comment exploiter l'avis. Une absence de
+correspondance ne signifie pas que le logiciel est sain.
+
+## Ce qui reste hors de portée
+
+**Trame ARP forgée.** `CAP_NET_RAW` n'est pas demandé. La lecture du cache, et
+`SendARP` sur le segment local sous Windows, couvrent le même besoin à portée
+moindre.
+
+**Empreinte de pile TCP.** Toujours exclue : sans socket brut, elle serait une
+devinette.
+
+**Catalogue CVE complet.** Le flux NVD pèse plusieurs centaines de mégaoctets
+et doit être tenu à jour. Le télécharger supposerait un accès Internet depuis
+un réseau isolé par construction. Le catalogue embarqué est un rapprochement
+local, pas un substitut de la NVD.

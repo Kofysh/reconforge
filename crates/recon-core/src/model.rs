@@ -133,6 +133,34 @@ impl Reachability {
     }
 }
 
+/// Résultat d'une sonde ICMP Echo.
+///
+/// Une absence de réponse n'est pas une machine éteinte : le message a pu
+/// être filtré. [`IcmpState::Unavailable`] signifie que le système a refusé
+/// la sonde, et ne dit rien sur la cible.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IcmpState {
+    /// Une réponse Echo a été reçue. La machine est active.
+    Reply,
+    /// Aucune réponse avant l'expiration du délai.
+    NoReply,
+    /// Le système d'exploitation a refusé d'émettre la sonde.
+    Unavailable,
+}
+
+impl IcmpState {
+    /// Forme textuelle stable, commune à l'API, à la base de données et à l'interface.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Reply => "reply",
+            Self::NoReply => "no_reply",
+            Self::Unavailable => "unavailable",
+        }
+    }
+}
+
 /// Manière dont un service a été attribué à un port ouvert.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

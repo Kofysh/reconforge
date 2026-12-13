@@ -12,3 +12,8 @@ lab/
 *.db-shm
 dev.db
 reconforge.toml
+
+# Exports locaux et journaux SQLite
+data/
+**/reconforge-assets*.csv
+**/*.db-journal

@@ -603,7 +603,9 @@ async fn the_inventory_exports_as_csv() {
     let mut lines = csv.lines();
     assert_eq!(
         lines.next(),
-        Some("address,hostname,mac,scope,open_ports,first_seen,last_seen")
+        Some(
+            "address,hostname,mac,scope,open_ports,first_seen,last_seen,os_family,os_detail,icmp_state,cve_ids"
+        )
     );
     assert!(
         lines.next().is_some_and(|line| line.contains("127.0.0.1")),

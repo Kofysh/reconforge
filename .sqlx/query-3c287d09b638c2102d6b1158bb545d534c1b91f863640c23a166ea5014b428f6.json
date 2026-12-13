@@ -1,0 +1,6 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE assets SET os_family = ?, os_detail = ?, os_confidence = ? WHERE id = ?",
+  "describe": {"columns": [], "parameters": {"Right": 4}, "nullable": []},
+  "hash": "3c287d09b638c2102d6b1158bb545d534c1b91f863640c23a166ea5014b428f6"
+}

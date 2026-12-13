@@ -63,6 +63,33 @@ pub struct AssetRecord {
     pub last_seen_at: String,
     /// Nombre de ports actuellement ouverts.
     pub open_ports: i64,
+    /// Famille de système, si une bannière l'a nommée.
+    pub os_family: Option<String>,
+    /// Nom lisible du système.
+    pub os_detail: Option<String>,
+    /// Confiance de l'identification : `observed` lorsqu'elle existe.
+    pub os_confidence: Option<String>,
+    /// Dernière sonde ICMP : `reply`, `no_reply` ou `unavailable`.
+    pub icmp_state: Option<String>,
+    /// Avis du catalogue correspondant aux versions observées.
+    pub cves: Vec<CveRecord>,
+}
+
+/// Avis public rattaché à un actif.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CveRecord {
+    /// Actif concerné, pour le regroupement après la lecture.
+    pub asset_id: i64,
+    /// Identifiant public.
+    pub cve_id: String,
+    /// Gravité.
+    pub severity: String,
+    /// Résumé, sans mode opératoire.
+    pub summary: String,
+    /// Logiciel observé.
+    pub product: String,
+    /// Version observée.
+    pub version: String,
 }
 
 /// Un certificat TLS tel qu'il est stocké.
@@ -149,6 +176,90 @@ pub async fn set_hostname(
     sqlx::query!("UPDATE assets SET hostname = ? WHERE id = ?", hostname, raw)
         .execute(&mut **tx)
         .await?;
+    Ok(())
+}
+
+/// Enregistre le système reconnu dans une bannière.
+///
+/// Une identification absente n'efface pas la précédente : un scan qui n'a
+/// pas relu de bannière ne doit pas faire oublier ce qu'on savait.
+///
+/// # Erreurs
+///
+/// Échoue si l'écriture échoue.
+pub async fn set_os(
+    tx: &mut Transaction<'_, Sqlite>,
+    asset_id: AssetId,
+    family: &str,
+    detail: &str,
+) -> Result<(), StorageError> {
+    let raw = asset_id.get();
+    let confidence = "observed";
+    sqlx::query!(
+        "UPDATE assets SET os_family = ?, os_detail = ?, os_confidence = ? WHERE id = ?",
+        family,
+        detail,
+        confidence,
+        raw
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+/// Enregistre le résultat de la sonde ICMP.
+///
+/// # Erreurs
+///
+/// Échoue si l'écriture échoue.
+pub async fn set_icmp(
+    tx: &mut Transaction<'_, Sqlite>,
+    asset_id: AssetId,
+    state: &str,
+) -> Result<(), StorageError> {
+    let raw = asset_id.get();
+    sqlx::query!("UPDATE assets SET icmp_state = ? WHERE id = ?", state, raw)
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
+/// Enregistre un avis du catalogue, ou le remplace s'il était déjà connu.
+///
+/// # Erreurs
+///
+/// Échoue si l'écriture échoue.
+pub async fn record_cve(
+    tx: &mut Transaction<'_, Sqlite>,
+    asset_id: AssetId,
+    product: &str,
+    version: &str,
+    cve_id: &str,
+    severity: &str,
+    summary: &str,
+) -> Result<(), StorageError> {
+    let raw = asset_id.get();
+    let observed_at = now();
+    sqlx::query!(
+        r#"INSERT INTO cve_matches
+             (asset_id, product, version, cve_id, severity, summary, observed_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(asset_id, cve_id) DO UPDATE
+             SET product = excluded.product,
+                 version = excluded.version,
+                 severity = excluded.severity,
+                 summary = excluded.summary,
+                 observed_at = excluded.observed_at"#,
+        raw,
+        product,
+        version,
+        cve_id,
+        severity,
+        summary,
+        observed_at
+    )
+    .execute(&mut **tx)
+    .await?;
     Ok(())
 }
 
@@ -415,7 +526,8 @@ pub async fn list(
 ) -> Result<Vec<AssetRecord>, StorageError> {
     let rows = sqlx::query!(
         r#"SELECT a.id, a.ip_text, a.hostname, a.mac, a.last_subnet,
-                  a.first_seen_at, a.last_seen_at,
+                  a.first_seen_at, a.last_seen_at, a.os_family, a.os_detail,
+                  a.os_confidence, a.icmp_state,
                   (SELECT COUNT(DISTINCT p.port)
                      FROM port_observations p
                     WHERE p.asset_id = a.id AND p.state = 'open') AS "open_ports!: i64"
@@ -428,17 +540,50 @@ pub async fn list(
     .fetch_all(pool)
     .await?;
 
+    let advisories = sqlx::query!(
+        r#"SELECT m.asset_id AS "asset_id!: i64", m.cve_id, m.severity, m.summary,
+                  m.product, m.version
+             FROM cve_matches m
+             INNER JOIN (
+                 SELECT id FROM assets ORDER BY ip_key LIMIT ? OFFSET ?
+             ) page ON page.id = m.asset_id
+            ORDER BY m.cve_id"#,
+        limit,
+        offset
+    )
+    .fetch_all(pool)
+    .await?;
+
     Ok(rows
         .into_iter()
-        .map(|row| AssetRecord {
-            id: AssetId(row.id),
-            ip_text: row.ip_text,
-            hostname: row.hostname,
-            mac: row.mac,
-            last_subnet: row.last_subnet,
-            first_seen_at: row.first_seen_at,
-            last_seen_at: row.last_seen_at,
-            open_ports: row.open_ports,
+        .map(|row| {
+            let cves = advisories
+                .iter()
+                .filter(|advisory| advisory.asset_id == row.id)
+                .map(|advisory| CveRecord {
+                    asset_id: advisory.asset_id,
+                    cve_id: advisory.cve_id.clone(),
+                    severity: advisory.severity.clone(),
+                    summary: advisory.summary.clone(),
+                    product: advisory.product.clone(),
+                    version: advisory.version.clone(),
+                })
+                .collect();
+            AssetRecord {
+                id: AssetId(row.id),
+                ip_text: row.ip_text,
+                hostname: row.hostname,
+                mac: row.mac,
+                last_subnet: row.last_subnet,
+                first_seen_at: row.first_seen_at,
+                last_seen_at: row.last_seen_at,
+                open_ports: row.open_ports,
+                os_family: row.os_family,
+                os_detail: row.os_detail,
+                os_confidence: row.os_confidence,
+                icmp_state: row.icmp_state,
+                cves,
+            }
         })
         .collect())
 }

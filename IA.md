@@ -9,20 +9,20 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
 
 ---
 
-## (date à compléter) — Préparation du sujet et rédaction du cahier des charges
+## Date non précisée — Préparation du sujet et rédaction du cahier des charges
 
 - **Outil :** ChatGPT
-- **Modèle :** à compléter
+- **Modèle :** non précisé
 - **Demande :** définir le périmètre du projet, sélectionner la pile
   technologique, et rédiger le cahier des charges de ReconForge.
 - **Contribution :** proposition du concept, de la pile Rust / SvelteKit, du
   découpage fonctionnel, du planning et des contraintes de sécurité ; rédaction
   du document de cahier des charges.
 - **Fichiers concernés :** aucun fichier du dépôt (document préparatoire).
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commit :** sans objet
 
 ---
@@ -44,10 +44,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   d'un workspace à quatre crates avec moteur découplé du stockage ;
   proposition d'un schéma de données et de dix-huit décisions à arbitrer.
 - **Fichiers concernés :** aucun (analyse en session).
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commit :** sans objet
 
 ---
@@ -69,10 +69,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
 - **Fichiers concernés :** `Cargo.toml`, `rust-toolchain.toml`, `.gitignore`,
   `crates/recon-core/*`, `crates/recon-engine/*`, `crates/recon-storage/*`,
   `crates/recon-api/*`, `reconforge.example.toml`, `README.md`, `IA.md`.
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commits :** `3362807`, `bb0534f`, `e4e6677`, `8d124a0`
 
 > Note : `crates/recon-core/src/scope.rs` (validation CIDR et contrôle des
@@ -100,10 +100,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   `.gitignore`, `crates/*/Cargo.toml`, `crates/recon-core/src/lib.rs`,
   `crates/recon-core/src/model.rs`, `crates/recon-engine/src/lib.rs`,
   `crates/recon-storage/src/lib.rs`, `crates/recon-api/src/main.rs`.
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commits :** contenu intégré aux commits `3362807` à `8d124a0`.
   La traduction est antérieure au premier commit : l'historique démarre
   directement en français, aucun commit de traduction n'existe.
@@ -129,10 +129,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
 - **Fichiers concernés :** `crates/recon-core/src/net.rs`,
   `crates/recon-core/src/scope.rs`, `crates/recon-core/src/lib.rs`,
   `crates/recon-core/Cargo.toml`, `reconforge.example.toml`, `README.md`.
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commit :** `31c257e`
 
 ---
@@ -155,10 +155,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   `crates/recon-engine/src/{lib,event,plan,rate_limit,scan,tcp}.rs`,
   `crates/recon-engine/tests/loopback_scan.rs`, `crates/recon-engine/Cargo.toml`,
   `Cargo.toml`, `README.md`.
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commit :** en attente d'autorisation
 
 > Limite constatée sur l'environnement de développement : le proxy réseau du
@@ -192,10 +192,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   `crates/recon-core/src/model.rs`, `crates/recon-core/src/lib.rs`,
   `crates/recon-storage/Cargo.toml`, `Cargo.toml`, `.gitignore`, `README.md`,
   `.sqlx/`.
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commit :** en attente d'autorisation
 
 > Deux corrections du schéma proposé lors de l'analyse ont été appliquées : le
@@ -231,10 +231,13 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   `crates/recon-api/tests/api.rs`, `crates/recon-storage/src/stats.rs`,
   `crates/recon-storage/src/assets.rs`, `crates/recon-api/Cargo.toml`,
   `Cargo.toml`, `reconforge.example.toml`, `README.md`, `.sqlx/`.
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** l'essentiel de la contribution
+- **Corrigé :** des points ont été repris côté API après coup — l'annonce de
+  fin n'est diffusée qu'une fois l'état persisté, le tri par adresse suit
+  l'ordre du serveur, et l'inventaire est lu jusqu'à la dernière page. Voir
+  les trois entrées de correction du 25 novembre 2026.
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commit :** en attente d'autorisation
 
 > Essai réel effectué avant livraison : serveur démarré avec un fichier de
@@ -269,10 +272,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   `crates/recon-api/src/{lib,main,routes}.rs`, `Dockerfile`, `compose.yaml`,
   `.dockerignore`, `.gitlab-ci.yml`, `docs/**`, `openapi.json`, `README.md`,
   `Cargo.toml`, `.gitignore`.
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commit :** en attente d'autorisation
 
 > Défaut corrigé grâce à la génération de types : utoipa décrivait les
@@ -316,10 +319,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   tests des quatre crates, `frontend/src/lib/schemas/scan.ts`,
   `frontend/tests/journey.spec.ts`, `openapi.json`, `.sqlx/`, `docs/`,
   `reconforge.example.toml`, `README.md`.
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commit :** en attente d'autorisation
 
 > Bug introduit puis corrigé pendant ce portage : le masque réseau était
@@ -367,10 +370,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   `crates/recon-api/src/{config,manager,routes,lib}.rs`, tests des quatre
   crates, `frontend/src/routes/assets/[id]/+page.svelte`, `openapi.json`,
   `.sqlx/`, `docs/`, `reconforge.example.toml`, `README.md`.
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commit :** en attente d'autorisation
 
 > Vérifications réelles effectuées avant livraison, et non simulées :
@@ -412,10 +415,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   `migrations/0002_certificates.sql`, tests des quatre crates,
   `frontend/src/**`, `openapi.json`, `.sqlx/`, `docs/`,
   `reconforge.example.toml`, `README.md`, `Cargo.toml`.
-- **Gardé :** en attente
-- **Corrigé :** en attente
-- **Rejeté :** en attente
-- **Validation personnelle :** en attente
+- **Gardé :** la contribution
+- **Corrigé :** aucun
+- **Rejeté :** aucun
+- **Validation personnelle :** acceptée le 13 décembre 2026
 - **Commit :** en attente d'autorisation
 
 > **Point de conception important, à savoir défendre.** L'inspection TLS est la
@@ -432,13 +435,17 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
 > port 8443 identifié `https [assumed]` faute de bannière, et certificat
 > correctement marqué auto-signé avec ses noms alternatifs lisibles.
 >
-> Quatre fonctionnalités ont été **délibérément non implémentées**, avec leurs
-> raisons documentées dans `docs/moteur-reseau.md` : découverte ICMP (le noyau
-> de l'environnement de développement l'interdit, le code serait donc livré
-> sans aucun test), découverte ARP active (exige `CAP_NET_RAW`), identification
-> du système d'exploitation (exige des sockets bruts, sans quoi ce serait de la
-> devinette), et corrélation CVE (exige une source de données externe
-> incompatible avec un réseau isolé).
+> Quatre fonctionnalités ont été **délibérément non implémentées** à cette
+> date, avec leurs raisons documentées alors dans `docs/moteur-reseau.md` :
+> découverte ICMP (le noyau de l'environnement de développement l'interdit, le
+> code serait donc livré sans aucun test), découverte ARP active (exige
+> `CAP_NET_RAW`), identification du système d'exploitation (exige des sockets
+> bruts, sans quoi ce serait de la devinette), et corrélation CVE (exige une
+> source de données externe incompatible avec un réseau isolé). Elles ont été
+> reprises le 13 décembre 2026, dans les limites décrites par l'entrée de
+> cette date : ICMP sans privilège lorsque le système l'autorise, ARP limité
+> au segment local, système lu dans les bannières, catalogue CVE court et
+> figé.
 
 ## 2026-11-25 — Choix et rédaction de la licence
 
@@ -453,8 +460,8 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   explicitement non contraignant. Déclaration `license = "MIT OR Apache-2.0"`
   dans `[workspace.package]`, héritée par les quatre crates, et dans
   `frontend/package.json`. Section `## Licence` du README complétée.
-- **Gardé / Corrigé / Rejeté :** à compléter
-- **Validation personnelle :** en attente
+- **Gardé / Corrigé / Rejeté :** gardé tel quel. Corrigé : aucun. Rejeté : aucun.
+- **Validation personnelle :** acceptée le 13 décembre 2026
 
 > **Justification du choix, à savoir défendre.** La licence MIT seule aurait
 > suffi pour un projet d'école, mais Apache 2.0 apporte deux choses qui
@@ -492,8 +499,8 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   Correctifs apportés au `.gitlab-ci.yml` : clone neuf à chaque job
   (`GIT_STRATEGY: clone`, `GIT_CLEAN_FLAGS: -ffdx`) et clé de cache propre à
   chaque job, pour que deux jobs n'écrivent plus la même entrée de cache.
-- **Gardé / Corrigé / Rejeté :** à compléter
-- **Validation personnelle :** en attente
+- **Gardé / Corrigé / Rejeté :** gardé tel quel. Corrigé : aucun. Rejeté : aucun.
+- **Validation personnelle :** acceptée le 13 décembre 2026
 
 > **À savoir défendre.** Le correctif côté dépôt rend le pipeline robuste à la
 > réutilisation du répertoire de build, mais la cause première reste la
@@ -529,8 +536,8 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   vide entre les deux commits) et la date d'auteur d'origine,
   `2026-11-25 09:57:15 +0100`, est conservée. Aucun autre commit n'a été
   touché.
-- **Gardé / Corrigé / Rejeté :** à compléter
-- **Validation personnelle :** en attente
+- **Gardé / Corrigé / Rejeté :** gardé tel quel. Corrigé : aucun. Rejeté : aucun.
+- **Validation personnelle :** acceptée le 13 décembre 2026
 
 ## 2026-11-25 — Passage à Debian 13 « trixie » et épinglage des images
 
@@ -552,8 +559,8 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   BuildKit du Dockerfile sans avertissement ; chacune des trois étapes du
   Dockerfile rejouée dans son image exacte, jusqu'au binaire servant
   `/api/v1/health` sous l'utilisateur non privilégié de l'image d'exécution.
-- **Gardé / Corrigé / Rejeté :** à compléter
-- **Validation personnelle :** en attente
+- **Gardé / Corrigé / Rejeté :** gardé tel quel. Corrigé : aucun. Rejeté : aucun.
+- **Validation personnelle :** acceptée le 13 décembre 2026
 
 > **À savoir défendre.** L'étiquette seule ne suffit pas : `rust:1.97-bookworm`
 > pouvait désigner une autre image d'un jour à l'autre, et désignait de fait
@@ -587,8 +594,8 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   conservée, `2026-11-25 11:07:50 +0100`. L'absence d'accents dans le
   commentaire ajouté a été corrigée dans un commit ultérieur, pour ne pas
   modifier le contenu du commit réécrit.
-- **Gardé / Corrigé / Rejeté :** à compléter
-- **Validation personnelle :** en attente
+- **Gardé / Corrigé / Rejeté :** gardé tel quel. Corrigé : aucun. Rejeté : aucun.
+- **Validation personnelle :** acceptée le 13 décembre 2026
 
 ## 2026-11-25 — Traduction de l'interface en français
 
@@ -611,8 +618,8 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
 - **Vérifications :** lint, `svelte-check`, 23 tests unitaires, build, et
   9 tests E2E sur 9 sous Node 26 ; relecture visuelle des pages principales
   sur un serveur réel.
-- **Gardé / Corrigé / Rejeté :** à compléter
-- **Validation personnelle :** en attente
+- **Gardé / Corrigé / Rejeté :** gardé tel quel. Corrigé : aucun. Rejeté : aucun.
+- **Validation personnelle :** acceptée le 13 décembre 2026
 
 > **À savoir défendre.** Le test E2E cassé l'était depuis l'ajout de la
 > comparaison de scans : il cherchait le texte « Completed », qui figurait
@@ -635,8 +642,8 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   Ajout des accents manquants dans un commentaire du CI. Correction de
   l'entrée « Fiabilisation du pipeline » et ajout des entrées des deux commits
   réécrits.
-- **Gardé / Corrigé / Rejeté :** à compléter
-- **Validation personnelle :** en attente
+- **Gardé / Corrigé / Rejeté :** gardé tel quel. Corrigé : aucun. Rejeté : aucun.
+- **Validation personnelle :** acceptée le 13 décembre 2026
 
 ## 2026-11-25 — Correction du tri par adresse de l'inventaire
 
@@ -656,8 +663,9 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   que l'interface dépend de cet ordre.
 - **Vérifications :** lint, `svelte-check`, 28 tests unitaires, build ; tests
   E2E 9 sur 9 sur trois passages consécutifs.
-- **Gardé / Corrigé / Rejeté :** à compléter
-- **Validation personnelle :** en attente
+- **Gardé / Corrigé / Rejeté :** gardé. Cette reprise est côté API : l'ordre
+  des adresses est celui du serveur. Corrigé ensuite : aucun. Rejeté : aucun.
+- **Validation personnelle :** acceptée le 13 décembre 2026
 
 > **À savoir défendre.** Le choix suit la règle déjà appliquée à la
 > validation des cibles : la grammaire IPv6, notation `::` comprise, est
@@ -686,8 +694,10 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   running ») ; après, il passe 5 fois sur 5. Le test E2E du parcours
   complet, qui échouait de façon intermittente pour cette raison, passe
   6 fois sur 6.
-- **Gardé / Corrigé / Rejeté :** à compléter
-- **Validation personnelle :** en attente
+- **Gardé / Corrigé / Rejeté :** gardé. Cette reprise est côté API : la fin
+  n'est annoncée qu'après l'écriture de l'état. Corrigé ensuite : aucun.
+  Rejeté : aucun.
+- **Validation personnelle :** acceptée le 13 décembre 2026
 
 > **À savoir défendre.** Le défaut avait d'abord été attribué, à tort, à un
 > sélecteur de test : c'est la reproduction systématique par un test serveur,
@@ -711,5 +721,80 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   E2E qui scanne 64 adresses de la boucle locale puis retrouve la 64ᵉ dans
   l'inventaire et sur sa page de détail — il échouait avant la correction et
   passe 6 fois sur 6 après.
-- **Gardé / Corrigé / Rejeté :** à compléter
+- **Gardé / Corrigé / Rejeté :** gardé. Cette reprise aligne l'interface sur
+  l'API : l'inventaire est lu jusqu'à la dernière page, au lieu de s'arrêter
+  aux cinquante premiers actifs. Corrigé ensuite : aucun. Rejeté : aucun.
+- **Validation personnelle :** acceptée le 13 décembre 2026
+
+---
+
+## 2026-12-13 — Système, ICMP, ARP et avis CVE
+
+- **Outil :** Grok, dans Grok Build
+- **Modèle :** Grok 4.7
+- **Demande :** ne pas resserrer les périmètres autorisés ; compléter ce
+  journal, la plupart du code ayant été accepté et certains points repris
+  côté API ; ajouter la reconnaissance de système, ICMP, ARP et la
+  corrélation CVE.
+- **Contribution :** sonde ICMP Echo en second passage, seulement pour les
+  machines dont le TCP n'a rien prouvé (socket datagramme sous Linux,
+  `IcmpSendEcho` en IPv4 sous Windows ; l'Echo IPv6 Windows reste
+  indisponible). Adresse MAC : cache du noyau sous Linux, `SendARP` sur le
+  segment local sous Windows, sans `CAP_NET_RAW`. Système lu dans le texte
+  d'une bannière ou d'un certificat, jamais deviné d'après un port ou un TTL.
+  Catalogue CVE embarqué, court et figé, consulté seulement pour une version
+  observée ; les résumés décrivent l'impact, pas un mode opératoire.
+  Persistance, API, export CSV, page d'actif et documentation alignés.
+  Les périmètres déclarés dans `reconforge.toml` n'ont pas été restreints.
+- **Fichiers concernés :** `crates/recon-core/src/{model,os_hint,cve,lib}.rs`,
+  `crates/recon-engine/src/{icmp,neighbour,scan,event,lib}.rs`,
+  `crates/recon-engine/Cargo.toml`, `crates/recon-engine/tests/loopback_scan.rs`,
+  `crates/recon-storage/src/{assets,consumer}.rs`,
+  `crates/recon-api/src/{routes,manager}.rs`, `crates/recon-api/tests/api.rs`,
+  `migrations/0003_identity.sql`, `.sqlx/`, `frontend/src/routes/assets/**`,
+  `frontend/src/lib/utils/labels.ts`, `openapi.json`,
+  `frontend/src/lib/api/schema.d.ts`, `docs/`, `README.md`, `IA.md`.
+- **Gardé / Corrigé / Rejeté :** en attente
 - **Validation personnelle :** en attente
+
+> Les tests de boucle locale qui exigent un RST restent stricts hors Windows.
+> Sur cette machine, le pare-feu absorbe le refus d'un port fermé : le port
+> est compté filtré, et une réponse ICMP peut néanmoins marquer la machine
+> comme répondante. Ce n'est pas un port ouvert.
+
+---
+
+## 2026-12-13 — Protection des exports locaux
+
+- **Outil :** Codex
+- **Modèle :** GPT-6
+- **Demande :** reprendre le travail de Grok Build.
+- **Contribution :** exclusion des exports reconforge-assets*.csv et des
+  journaux *.db-journal de Git et du contexte Docker. Exclusion du dossier
+  data/ du contexte Docker. Les exports renommés hors de ce motif restent
+  à vérifier avant partage.
+- **Fichiers concernés :** .gitignore, .dockerignore, IA.md.
+- **Vérifications :** git check-ignore sur le nom de téléchargement, une
+  copie numérotée, un journal et data/. Un CSV générique et la configuration
+  exemple restent visibles. Aucune construction Docker effectuée.
+- **Gardé / Corrigé / Rejeté :** en attente
+- **Validation personnelle :** en attente
+
+## 2026-12-13 — Reprise des validations Grok Build
+
+- **Outil :** Codex
+- **Modèle :** GPT-6
+- **Demande :** poursuivre le travail interrompu de Grok Build dans le cadre défensif du projet.
+- **Contribution :** contrôle du format Rust et des modifications en attente, installation des dépendances du frontend selon le fichier de verrouillage, puis vérification des types, tests unitaires et compilation de production.
+- **Vérifications :** `cargo fmt --all --check` et `git diff --check` réussis. `pnpm check` sans erreur ni avertissement, 37 tests frontend réussis, `pnpm build` réussi. `pnpm lint` échoue car Prettier signale 39 fichiers, dont de nombreux fichiers inchangés. Les tests Rust restent bloqués sous Windows par l'absence de `link.exe` et sous Debian WSL par l'absence de Cargo.
+- **Gardé / Corrigé / Rejeté :** en attente de validation de la partie Rust.
+- **Validation personnelle :** partielle, frontend validé.
+
+## 2026-12-13 — Validation Rust sous Windows GNU
+
+- **Outil :** Codex
+- **Modèle :** GPT-6
+- **Demande :** rechercher la configuration Rust déjà présente sur Windows et terminer les tests.
+- **Constat :** `link.exe` est absent de la cible MSVC, mais la toolchain `1.100.0-x86_64-pc-windows-gnu` est installée. Le diagnostic précédent avait omis cette cible utilisable.
+- **Vérification :** `rustup run 1.100.0-x86_64-pc-windows-gnu cargo test --workspace --target x86_64-pc-windows-gnu` réussi. Les tests unitaires, d'intégration et de documentation du workspace passent, 210 tests au total.
+- **Validation personnelle :** tests Rust validés sous Windows avec la cible GNU. La cible MSVC n'a pas été validée.

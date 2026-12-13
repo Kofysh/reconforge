@@ -25,6 +25,7 @@
 				needle === '' ||
 				asset.address.includes(needle) ||
 				(asset.hostname ?? '').toLowerCase().includes(needle) ||
+				(asset.os_detail ?? '').toLowerCase().includes(needle) ||
 				(asset.subnet ?? '').includes(needle)
 		);
 		return sortAssets(filtered, sortKey, ascending);
@@ -80,6 +81,7 @@
 		{ key: null, label: "Nom d'hôte" },
 		{ key: null, label: 'MAC' },
 		{ key: null, label: 'Constructeur' },
+		{ key: null, label: 'Système' },
 		{ key: null, label: 'Périmètre' },
 		{ key: 'open_ports', label: 'Ports ouverts' },
 		{ key: null, label: 'Première observation' },
@@ -181,11 +183,17 @@
 									{asset.mac ?? '—'}
 								</td>
 								<td class="text-content-secondary py-2 pr-4 text-xs">{asset.vendor ?? '—'}</td>
+								<td class="text-content-secondary py-2 pr-4 text-xs">{asset.os_detail ?? '—'}</td>
 								<td class="text-content-secondary py-2 pr-4 font-mono text-xs">
 									{asset.subnet ?? '—'}
 								</td>
 								<td class="py-2 pr-4">
-									<span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {asset.open_ports > 0 ? 'bg-success-bg text-success' : 'bg-surface-muted text-content-muted'}">
+									<span
+										class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {asset.open_ports >
+										0
+											? 'bg-success-bg text-success'
+											: 'bg-surface-muted text-content-muted'}"
+									>
 										{asset.open_ports}
 									</span>
 								</td>
@@ -201,8 +209,8 @@
 				</table>
 			</div>
 			<p class="text-content-muted mt-3 text-xs">
-				Les adresses MAC sont lues dans le cache de voisinage du noyau : elles ne sont connues que
-				pour les machines situées sur le même segment de couche 2 que le scanner.
+				Les adresses MAC ne sont connues que pour les machines du même segment de couche 2. Le
+				système est celui qu'une bannière a nommé, pas une empreinte de la pile TCP.
 			</p>
 		{/if}
 	</Card>

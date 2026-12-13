@@ -22,8 +22,22 @@ x509-parser.workspace = true
 tracing.workspace = true
 thiserror.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+socket2 = "0.6"
+
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util"] }
 
-[lints]
-workspace = true
+# Le workspace interdit `unsafe` sans exception possible (`forbid`), et cette
+# version de Cargo ne permet pas de surcharger un lint hérité. Cette crate
+# reprend donc les lints du workspace, avec `unsafe_code` à `deny` plutôt
+# qu'à `forbid`, pour deux appels Windows documentés : `IcmpSendEcho` et
+# `SendARP`. Chaque bloc porte son `allow` et sa justification.
+[lints.rust]
+unsafe_code = "deny"
+unreachable_pub = "warn"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+dbg_macro = "warn"

@@ -41,3 +41,7 @@ frontend/.svelte-kit/
 
 # IDE
 .vscode/
+
+# Exports locaux et journaux SQLite
+reconforge-assets*.csv
+*.db-journal

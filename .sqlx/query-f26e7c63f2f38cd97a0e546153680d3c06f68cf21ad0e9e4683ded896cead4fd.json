@@ -1,0 +1,6 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO cve_matches\n             (asset_id, product, version, cve_id, severity, summary, observed_at)\n           VALUES (?, ?, ?, ?, ?, ?, ?)\n           ON CONFLICT(asset_id, cve_id) DO UPDATE\n             SET product = excluded.product,\n                 version = excluded.version,\n                 severity = excluded.severity,\n                 summary = excluded.summary,\n                 observed_at = excluded.observed_at",
+  "describe": {"columns": [], "parameters": {"Right": 7}, "nullable": []},
+  "hash": "f26e7c63f2f38cd97a0e546153680d3c06f68cf21ad0e9e4683ded896cead4fd"
+}

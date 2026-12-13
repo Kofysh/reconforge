@@ -569,8 +569,16 @@ pub async fn compare_scans(
 )]
 pub async fn export_assets_csv(State(state): State<AppState>) -> Result<Response, ApiError> {
     let records = assets::list(state.db.pool(), MAX_EXPORT_ROWS, 0).await?;
-    let mut body = String::from("address,hostname,mac,scope,open_ports,first_seen,last_seen\n");
+    let mut body = String::from(
+        "address,hostname,mac,scope,open_ports,first_seen,last_seen,os_family,os_detail,icmp_state,cve_ids\n",
+    );
     for record in records {
+        let cve_ids = record
+            .cves
+            .iter()
+            .map(|cve| cve.cve_id.as_str())
+            .collect::<Vec<_>>()
+            .join(";");
         let row = [
             record.ip_text,
             record.hostname.unwrap_or_default(),
@@ -579,6 +587,10 @@ pub async fn export_assets_csv(State(state): State<AppState>) -> Result<Response
             record.open_ports.to_string(),
             record.first_seen_at,
             record.last_seen_at,
+            record.os_family.unwrap_or_default(),
+            record.os_detail.unwrap_or_default(),
+            record.icmp_state.unwrap_or_default(),
+            cve_ids,
         ]
         .map(|field| csv_field(&field))
         .join(",");
@@ -650,6 +662,34 @@ pub struct AssetView {
     last_seen_at: String,
     /// Ports actuellement ouverts.
     open_ports: i64,
+    /// Famille de système, si une bannière l'a nommée.
+    os_family: Option<String>,
+    /// Nom lisible du système.
+    os_detail: Option<String>,
+    /// Confiance de l'identification. `observed` lorsqu'elle existe.
+    os_confidence: Option<String>,
+    /// Dernière sonde ICMP : `reply`, `no_reply` ou `unavailable`.
+    icmp_state: Option<String>,
+    /// Avis du catalogue embarqué pour les versions observées.
+    ///
+    /// Catalogue incomplet. Une correspondance n'est pas un mode opératoire,
+    /// et une absence n'est pas un blanc-seing.
+    cves: Vec<CveView>,
+}
+
+/// Avis public rattaché à un actif.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CveView {
+    /// Identifiant, par exemple `CVE-2024-6387`.
+    cve_id: String,
+    /// Gravité : `critical`, `high`, `medium` ou `low`.
+    severity: String,
+    /// Résumé, sans mode opératoire.
+    summary: String,
+    /// Logiciel observé.
+    product: String,
+    /// Version observée.
+    version: String,
 }
 
 /// Liste l'inventaire, trié par adresse.
@@ -681,6 +721,21 @@ pub async fn list_assets(
                 first_seen_at: record.first_seen_at,
                 last_seen_at: record.last_seen_at,
                 open_ports: record.open_ports,
+                os_family: record.os_family,
+                os_detail: record.os_detail,
+                os_confidence: record.os_confidence,
+                icmp_state: record.icmp_state,
+                cves: record
+                    .cves
+                    .into_iter()
+                    .map(|cve| CveView {
+                        cve_id: cve.cve_id,
+                        severity: cve.severity,
+                        summary: cve.summary,
+                        product: cve.product,
+                        version: cve.version,
+                    })
+                    .collect(),
             })
             .collect(),
     ))

@@ -243,10 +243,19 @@ export interface components {
         AssetView: {
             /** @description Adresse. */
             address: string;
+            /**
+             * @description Avis du catalogue embarqué pour les versions observées.
+             *
+             *     Catalogue incomplet. Une correspondance n'est pas un mode opératoire,
+             *     et une absence n'est pas un blanc-seing.
+             */
+            cves: components["schemas"]["CveView"][];
             /** @description Première observation. */
             first_seen_at: string;
             /** @description Nom d'hôte, si résolu. */
             hostname?: string | null;
+            /** @description Dernière sonde ICMP : `reply`, `no_reply` ou `unavailable`. */
+            icmp_state?: string | null;
             /**
              * Format: int64
              * @description Identifiant interne.
@@ -261,6 +270,12 @@ export interface components {
              * @description Ports actuellement ouverts.
              */
             open_ports: number;
+            /** @description Confiance de l'identification. `observed` lorsqu'elle existe. */
+            os_confidence?: string | null;
+            /** @description Nom lisible du système. */
+            os_detail?: string | null;
+            /** @description Famille de système, si une bannière l'a nommée. */
+            os_family?: string | null;
             /** @description Périmètre de la dernière observation. */
             subnet?: string | null;
             /**
@@ -347,6 +362,19 @@ export interface components {
             resolve_hostnames?: boolean | null;
             /** @description Cible, en notation CIDR. Une adresse nue vaut `/32`. */
             target: string;
+        };
+        /** @description Avis public rattaché à un actif. */
+        CveView: {
+            /** @description Identifiant, par exemple `CVE-2024-6387`. */
+            cve_id: string;
+            /** @description Logiciel observé. */
+            product: string;
+            /** @description Gravité : `critical`, `high`, `medium` ou `low`. */
+            severity: string;
+            /** @description Résumé, sans mode opératoire. */
+            summary: string;
+            /** @description Version observée. */
+            version: string;
         };
         /** @description Corps d'une réponse d'erreur. */
         ErrorBody: {
@@ -530,6 +558,8 @@ export interface components {
              * @description Ports sans réponse.
              */
             filtered: number;
+            /** @description Sonde ICMP, absente si le TCP avait déjà répondu. */
+            icmp?: string | null;
             /**
              * Format: int32
              * @description Ports ouverts.
@@ -544,6 +574,26 @@ export interface components {
              * @description Sondes injoignables.
              */
             unreachable: number;
+        } | {
+            /** @description Machine concernée. */
+            address: string;
+            /** @description Nom lisible. */
+            detail: string;
+            /** @description Famille stable. */
+            family: string;
+            /** @enum {string} */
+            type: "os_identified";
+        } | {
+            /** @description Machine concernée. */
+            address: string;
+            /** @description Identifiant public. */
+            cve_id: string;
+            /** @description Gravité. */
+            severity: string;
+            /** @description Résumé, sans mode opératoire. */
+            summary: string;
+            /** @enum {string} */
+            type: "cve_matched";
         } | {
             /** @description Machine concernée. */
             address: string;
