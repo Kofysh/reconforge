@@ -93,8 +93,8 @@ même lorsque le serveur n'accepte pas encore la connexion : la concurrence n'es
 pas observable de l'extérieur. Elle repose sur `buffer_unordered`, et la valeur
 retenue est validée à la construction du plan.
 
-**Le comportement réseau réel.** Le proxy du conteneur de développement
-intercepte les connexions sortantes : des adresses de documentation non routables
-y répondent comme si elles acceptaient les connexions. Aucun test ne peut donc
-s'appuyer sur une adresse externe depuis cet environnement. La validation face à
-un réseau réel se fait sur le laboratoire.
+**Le réseau routé hors boucle locale.** Les tests automatisés et les essais
+manuels sur ce poste utilisent `127.0.0.1` ou `::1`. Ils vérifient de vrais
+sockets locaux, mais ne démontrent ni le comportement d'un pare-feu distant ni
+celui d'un réseau routé. Ces points restent à valider dans le laboratoire
+autorisé.

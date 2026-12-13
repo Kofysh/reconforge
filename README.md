@@ -40,11 +40,12 @@ Projet académique (OTERIA Cyber School, B2 2026/2027). **L'outil est fonctionne
 | API REST, SSE, authentification, configuration | Terminé |
 | Frontend SvelteKit : six pages, temps réel, cartographie | Terminé |
 | Binaire autonome et intégration continue | Terminé |
-| Déploiement Docker avec interface authentifiée | Implémenté ; validation Docker en laboratoire à effectuer |
+| Déploiement Docker avec interface authentifiée | Validé en local ; validation en laboratoire à effectuer |
 
 Le déploiement Docker dispose d'une configuration Compose, d'un contrôle de
-santé authentifié et d'une saisie du jeton dans l'interface. Son exécution sur
-le réseau du laboratoire reste à valider.
+santé authentifié et d'une saisie du jeton dans l'interface. Le conteneur a
+été vérifié sur la boucle locale ; son exécution sur le réseau du laboratoire
+reste à valider.
 
 ## Architecture
 
@@ -237,10 +238,9 @@ les commandes Rust ; [docs/tests.md](docs/tests.md) donne la suite complète.
 
 ## Limites connues
 
-- IPv4 et IPv6 sont pris en charge. La pile IPv6 étant absente de
-  l'environnement de développement, le comportement réseau en IPv6 n'a pu être
-  vérifié que structurellement : autorisation, planification, persistance et
-  tri. Le comportement d'un scan IPv6 réel doit être confirmé en laboratoire.
+- IPv4 et IPv6 sont pris en charge. Un scan TCP réel sur `::1` a été validé
+  sous Windows, avec un service et un indice d'OS. Le comportement sur un
+  réseau IPv6 routé reste à confirmer dans le laboratoire autorisé.
 - La découverte d'hôtes repose sur des sondes TCP. Une machine allumée mais
   n'écoutant sur aucun des ports sondés peut répondre à une sonde ICMP ; une
   absence de réponse ne prouve jamais qu'elle est éteinte. Les vues d'actifs

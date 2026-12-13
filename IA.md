@@ -959,3 +959,43 @@ compris, corrigé ou validé une contribution sans que ce soit réellement le ca
   inexactes.
 - **Validation personnelle :** contrôles techniques et visuels effectués ;
   retour de l'utilisateur en attente.
+
+---
+
+## 2026-12-13 — Validation sur le poste Windows et Docker Desktop
+
+- **Outil :** Codex
+- **Modèle :** GPT-6
+- **Demande :** tester sur le poste les corrections de ReconForge, le
+  conteneur, les parcours réseau locaux, la migration SQLite et le guide PDF.
+- **Contribution :** l'essai de construction Linux a révélé une incompatibilité
+  du tampon de réception ICMP avec `socket2` et une taille de paquet qui aurait
+  provoqué une panique à l'envoi. Le tampon, le paquet et le test direct de la
+  sonde ont été corrigés. Le calcul de somme de contrôle a été ajusté pour
+  passer Clippy sous Linux. Les indications de validation Docker et IPv6 dans
+  la documentation ont été actualisées.
+- **Fichiers concernés :** `crates/recon-engine/src/icmp.rs`, `README.md`,
+  `docs/{installation,limitations,tests}.md`, `IA.md`. Le guide PDF et HTML est
+  livré localement hors dépôt.
+- **Vérifications :** 221 tests Rust sous Windows GNU, format Rust et Clippy
+  strict réussis ; 37 tests frontend, contrôle Svelte et lint réussis ; 11 tests
+  de bout en bout sur Edge réussis après reconstruction du binaire avec
+  `embed-ui`. Le binaire Windows a servi l'interface et l'API sur la boucle
+  locale : scan IPv4 et IPv6, indices d'OS, masquage d'un actif après fermeture
+  du port, CSV filtré, limite HTTP 429 et annulation. Sous Docker Linux, 51
+  tests du moteur et Clippy strict passent ; le build Compose et un scan local
+  avec jeton, SQLite et actifs masqués ont été vérifiés. Une copie d'une base
+  SQLite ancienne a migré sans perdre ses lignes CVE historiques, puis un
+  nouveau scan a affiché les avis actuels. Le guide de 53 pages A4 contient 11
+  captures chargées et aucun débordement constaté. Un appel direct de la sonde
+  ICMP Linux sur `127.0.0.1` a reçu `Reply` dans un conteneur temporaire sans
+  capacités supplémentaires.
+- **Limites observées :** les essais réseau ont visé la boucle locale de cette
+  machine. Un hôte derrière un pare-feu, un réseau IPv6 routé et le laboratoire
+  restent à valider dans un périmètre autorisé. La réponse ICMP locale ne
+  démontre pas le repli complet face à un hôte filtré.
+- **Gardé / Corrigé / Rejeté :** conservé les périmètres déclarés côté serveur
+  et l'historique SQLite ; corrigé la voie ICMP Linux et les affirmations de
+  validation devenues obsolètes.
+- **Validation personnelle :** contrôles exécutés sur le poste ; résultats
+  techniques et visuels vérifiés.

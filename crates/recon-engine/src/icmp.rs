@@ -77,7 +77,9 @@ fn echo_dgram(
         return IcmpState::Unavailable;
     }
 
-    let mut packet = [0_u8; 16];
+    // En-tête ICMP (8 octets) suivi des 10 octets du marqueur. Une taille
+    // inférieure ferait paniquer `copy_from_slice` lors d'une sonde réelle.
+    let mut packet = [0_u8; 18];
     packet[0] = echo_type;
     packet[6] = 0;
     packet[7] = 1;
@@ -95,7 +97,9 @@ fn echo_dgram(
         };
     }
 
-    let mut buffer = [0_u8; 64];
+    // socket2 attend un tampon non initialisé ; seul le nombre d'octets reçus
+    // est lu ici, jamais le contenu du tampon.
+    let mut buffer = [std::mem::MaybeUninit::<u8>::uninit(); 64];
     match socket.recv(&mut buffer) {
         Ok(size) if size >= 8 => IcmpState::Reply,
         Ok(_) => IcmpState::NoReply,
@@ -116,11 +120,11 @@ fn echo_dgram(
 #[cfg(unix)]
 fn checksum(data: &[u8]) -> u16 {
     let mut sum = 0_u32;
-    let mut chunks = data.chunks_exact(2);
-    for chunk in chunks.by_ref() {
+    let (chunks, remainder) = data.as_chunks::<2>();
+    for chunk in chunks {
         sum += u32::from(u16::from_be_bytes([chunk[0], chunk[1]]));
     }
-    if let Some(&remainder) = chunks.remainder().first() {
+    if let Some(&remainder) = remainder.first() {
         sum += u32::from(u16::from_be_bytes([remainder, 0]));
     }
     while sum > 0xffff {
@@ -236,9 +240,12 @@ mod tests {
         assert_eq!(checksum(&packet), 0);
     }
 
-    #[tokio::test]
-    async fn a_loopback_probe_returns_a_definite_state() {
-        let state = echo("127.0.0.1".parse().unwrap(), Duration::from_millis(800)).await;
+    #[test]
+    fn a_loopback_probe_returns_a_definite_state() {
+        // Appeler la voie synchrone directement : l'enveloppe `spawn_blocking`
+        // traduit une panique en `Unavailable` et masquerait une erreur de
+        // construction du paquet ICMP.
+        let state = probe_blocking("127.0.0.1".parse().unwrap(), Duration::from_millis(800));
         assert!(matches!(
             state,
             IcmpState::Reply | IcmpState::NoReply | IcmpState::Unavailable

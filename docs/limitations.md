@@ -4,11 +4,11 @@ Toutes assumées et documentées, aucune masquée.
 
 ## Portée du moteur
 
-**IPv6 non vérifié sur le réseau.** Les deux familles sont prises en charge de
-bout en bout : type d'adresse unifié, périmètres, moteur, base, API et
-interface. Mais l'environnement de développement n'a aucune pile IPv6, si bien
-que seuls l'autorisation, la planification, la persistance et le tri ont pu
-être testés. Un scan IPv6 réel reste à confirmer en laboratoire.
+**IPv6 vérifié seulement sur la boucle locale.** Les deux familles sont prises
+en charge de bout en bout : type d'adresse unifié, périmètres, moteur, base,
+API et interface. Un scan TCP réel sur `::1` a été validé sous Windows, avec
+un service local. Le comportement sur un réseau IPv6 routé reste à confirmer
+dans le laboratoire autorisé.
 
 **Un périmètre d'une famille n'autorise jamais l'autre.** C'est voulu : déclarer
 `::/0` n'ouvre pas l'IPv4, et réciproquement. Chaque famille doit être déclarée
@@ -125,7 +125,8 @@ destiné à une machine d'audit, insuffisant pour un usage multi-utilisateurs.
 `RECONFORGE_TOKEN` et expose le service uniquement sur la boucle locale de
 l'hôte. L'interface demande ce jeton pour les appels API. Pour un accès distant,
 un proxy inverse avec TLS et une gestion adaptée du secret restent nécessaires.
-Le lancement natif Windows est le chemin vérifié de bout en bout sur ce poste.
+Le lancement natif Windows et le conteneur Docker ont été vérifiés sur la
+boucle locale de ce poste ; le réseau du laboratoire reste à valider.
 
 ## Environnement de développement
 

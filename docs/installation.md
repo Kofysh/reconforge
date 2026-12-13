@@ -1,7 +1,7 @@
 # Installation
 
-L'exécutable natif est la méthode vérifiée de bout en bout sur ce poste.
-Compose fournit aussi un démarrage avec jeton et interface authentifiée ; sa
+L'exécutable natif et Compose ont été vérifiés sur la boucle locale de ce
+poste. Compose fournit un démarrage avec jeton et interface authentifiée ; sa
 configuration est décrite plus bas.
 
 ## Prérequis
@@ -96,8 +96,8 @@ périmètre autorisé, copier le fichier TOML, l'adapter et définir
 de base de données reste dans le volume `reconforge-data`.
 
 L'accès distant demande en plus un proxy inverse avec TLS et une gestion
-adaptée du jeton. La validation réseau de Compose sur un laboratoire reste à
-effectuer ; le parcours natif Windows est celui vérifié de bout en bout.
+adaptée du jeton. Le build et le parcours local du conteneur ont été validés
+sur ce poste ; la validation réseau du laboratoire reste à effectuer.
 
 ## Premier lancement
 
