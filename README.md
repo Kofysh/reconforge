@@ -69,6 +69,28 @@ progression affichée en direct dans le navigateur.
 
 ## Compilation et lancement
 
+### Linux / macOS
+
+```bash
+./start.sh
+# ou directement :
+cargo run -p recon-api
+```
+
+### Windows
+
+```bat
+start.bat
+```
+
+Ou en PowerShell :
+
+```powershell
+.\start.ps1
+```
+
+Vous pouvez aussi lancer directement avec Cargo sur tous les systèmes :
+
 ```bash
 cargo run -p recon-api
 ```
