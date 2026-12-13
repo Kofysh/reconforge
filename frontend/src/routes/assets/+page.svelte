@@ -138,7 +138,7 @@
 					? "Aucun actif découvert pour l'instant"
 					: 'Aucun actif ne correspond au filtre'}
 				description={assets.data?.length === 0
-					? "Lancez un scan pour alimenter l'inventaire."
+					? "Lancez un scan depuis la page Scans pour alimenter l'inventaire et voir apparaître les machines ici."
 					: 'Essayez un autre terme de recherche.'}
 			/>
 		{:else}
@@ -184,7 +184,11 @@
 								<td class="text-content-secondary py-2 pr-4 font-mono text-xs">
 									{asset.subnet ?? '—'}
 								</td>
-								<td class="tabular py-2 pr-4 font-mono text-xs">{asset.open_ports}</td>
+								<td class="py-2 pr-4">
+									<span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {asset.open_ports > 0 ? 'bg-success-bg text-success' : 'bg-surface-muted text-content-muted'}">
+										{asset.open_ports}
+									</span>
+								</td>
 								<td class="text-content-muted py-2 pr-4 text-xs">
 									{formatTimestamp(asset.first_seen_at)}
 								</td>

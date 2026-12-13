@@ -85,7 +85,7 @@
 				<EmptyState
 					icon={Activity}
 					title="Aucun scan pour l'instant"
-					description="Lancez un scan depuis la page Scans pour alimenter l'inventaire."
+					description="Lancez votre premier scan depuis la page Scans pour commencer à découvrir les actifs du réseau."
 				/>
 			{:else}
 				<ul class="divide-border-subtle flex flex-col divide-y">
