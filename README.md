@@ -20,8 +20,7 @@ n'est lancé.
 
 ## État du projet
 
-En cours de développement. Projet académique (OTERIA Cyber School, B2
-2026/2027) : **l'outil n'est pas encore utilisable**.
+Projet académique (OTERIA Cyber School, B2 2026/2027). **L'outil est fonctionnel** pour la présentation et les tests sur périmètres autorisés.
 
 | Composant | État |
 |---|---|
